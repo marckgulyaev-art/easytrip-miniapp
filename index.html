@@ -3,6 +3,50 @@
 .wizard{display:none;position:fixed;inset:0;background:#0006;z-index:20;align-items:center;justify-content:center;padding:14px}.wizard.show{display:flex}.wizardbox{width:100%;max-width:540px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px;padding:16px}.wiztop{display:flex;align-items:center;gap:10px;margin-bottom:12px}.wiztop .grow{flex:1}.wizprogress{height:6px;background:#dfe7f2;border-radius:10px;overflow:hidden;margin:10px 0 18px}.wizprogress div{height:100%;background:var(--blue);width:0}.wizoptions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.wizoption{border:1px solid var(--line);border-radius:14px;background:white;padding:13px;text-align:left;color:var(--ink);font-size:14px;font-weight:650;min-height:54px}.wizoption.selected{border:2px solid var(--blue);background:#eaf2ff;color:#1758c5}.wizoption.full{grid-column:1/-1}.wizinput{width:100%;border:1px solid var(--line);background:white;border-radius:12px;padding:12px;font-size:16px;margin:7px 0 14px;color:var(--ink)}.wizactions{display:flex;gap:8px;margin-top:18px}.wizactions button{flex:1}.wizhint{font-size:12px;color:var(--muted);margin:0 0 10px}.wizchips{display:flex;flex-wrap:wrap;gap:8px}.wizchip{border:1px solid var(--line);background:white;color:var(--ink);border-radius:22px;padding:10px 12px}.wizchip.selected{background:#eaf2ff;border-color:var(--blue);color:#1758c5;font-weight:700}
 
 .searchisland{display:grid;gap:11px;padding-top:8px}.searchrow{display:flex;gap:9px}.searchfield{flex:1;min-width:0;background:#f5f8fc;border:1px solid #e1e9f4;border-radius:13px;padding:10px}.searchfield label{display:block;color:#718097;font-size:12px;margin-bottom:5px}.searchfield input,.searchfield select{width:100%;border:0;background:transparent;color:#17243a;font-size:15px;outline:none;min-height:25px}.searchisland .btn{margin-top:4px}
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&display=swap');
+:root{--bg:#fbfaf5;--card:#ffffff;--ink:#123b4a;--muted:#71848a;--blue:#236b85;--soft:#e5f3f5;--line:#e2e9e6;--gold:#f0d77a;--mint:#dff1e9;--sky:#dceefa;--sea:#164f63}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:14px 14px calc(112px + env(safe-area-inset-bottom));}
+h1,h2,h3,.brand{font-family:'Syne','Manrope',sans-serif;letter-spacing:-.035em}
+.wrap{max-width:560px}
+.top{align-items:center;margin:5px 3px 18px}
+.brand{font-size:23px;font-weight:800;color:#123b4a;letter-spacing:-.06em}
+.brand span{color:#2f8197}
+.card{border:1px solid #e7eeea;border-radius:22px;padding:16px;margin-bottom:13px;box-shadow:0 8px 26px rgba(28,74,82,.055)}
+.hero{background:linear-gradient(118deg,#dceefa 0%,#d9f0eb 54%,#f7edc8 100%);color:#123b4a;padding:23px 20px;border:1px solid rgba(255,255,255,.8);border-radius:27px;margin-bottom:15px;min-height:205px;box-shadow:0 12px 30px rgba(32,94,108,.09)}
+.hero:before{content:'';position:absolute;width:210px;height:210px;border-radius:50%;right:-45px;top:-72px;background:rgba(255,255,255,.35);box-shadow:-42px 125px 0 -32px rgba(255,255,255,.32)}
+.hero:after{content:'✈';font-size:76px;position:absolute;right:18px;bottom:8px;opacity:.22;transform:rotate(-12deg);color:#236b85}
+.hero h1{font-size:29px;line-height:1.12;max-width:285px;margin:0 0 10px;color:#123b4a}
+.hero p{font-size:14px;line-height:1.5;max-width:300px;color:#426b75;opacity:1}
+.btn{border-radius:15px;padding:14px 16px;background:#236b85;color:#fff;font-family:'Manrope',sans-serif;font-weight:800;box-shadow:0 5px 12px rgba(35,107,133,.12);transition:transform .15s ease,filter .15s ease}
+.btn:active{transform:scale(.985)}
+.secondary{background:#e5f3f5;color:#205e70;box-shadow:none}
+.goldbtn{background:#f0d77a;color:#4e492c;box-shadow:none}
+.stat{background:#f1f7f3;border:1px solid #e7efea;border-radius:16px}
+.badge{background:linear-gradient(135deg,#e6f4f6,#cce8e3);box-shadow:0 0 0 2px white,0 0 0 1px #d3e5df}
+.progress{background:#e7efea}.progress div{background:linear-gradient(90deg,#2d8296,#8bc9bd)}
+.tabs{background:#eaf2ed;border-radius:14px}.tab.active{color:#205e70}
+.nav{background:rgba(255,255,255,.96);border-top:1px solid #e3ebe6;box-shadow:0 -8px 24px rgba(29,67,74,.06);backdrop-filter:blur(18px);padding:9px 5px calc(14px + env(safe-area-inset-bottom));min-height:76px;z-index:80}
+.nav button{color:#809195;font-family:'Manrope',sans-serif;font-weight:600;font-size:11px;min-height:61px;gap:4px;padding:4px 0}
+.nav button span{font-size:27px;line-height:1.1}
+.nav button.active{color:#236b85}
+.wizinput,#wizcontent input[type=date],#wizcontent input,#wizcontent select,#wizcontent textarea{border:1px solid #dfe9e4;border-radius:15px;background:#fff;color:#123b4a;font-family:'Manrope',sans-serif}
+.wizinput{box-shadow:0 2px 8px rgba(30,70,75,.03)}
+.modal{z-index:100}
+.sheet{border-radius:25px 25px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(20,55,65,.12)}
+.close{background:#edf4f0;color:#28687a}
+.pill{background:#fff5d5;color:#8a6d21;font-weight:800}
+.map{background:linear-gradient(135deg,#dceefa,#d9f0e8);border-radius:20px}
+.searchfield{background:#f8fbf8;border:1px solid #e1ebe5;border-radius:15px}
+.searchfield input,.searchfield select{font-family:'Manrope',sans-serif;color:#123b4a}
+/* More editorial, airy recommendation and saved-trip cards */
+#wizcontent>.card{padding:17px;border-radius:23px;background:linear-gradient(180deg,#fff 0%,#fbfdfb 100%)}
+#wizcontent h1{font-size:27px;line-height:1.15}
+#wizcontent h2{font-size:19px}
+#wizcontent .stats .stat{background:#f2f8f5}
+.card .muted{letter-spacing:.005em}
+@media(max-width:390px){body{padding-left:11px;padding-right:11px}.hero{padding:21px 17px;min-height:195px}.hero h1{font-size:26px}.nav button span{font-size:25px}.nav button{font-size:10px}}
+
 </style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
 <section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><h2>🎯 Задание недели</h2><div class="row"><div style="font-size:28px">🧭</div><div class="grow"><b>Изучи 3 новых направления</b><div class="muted">Прогресс: <span id="missionLabel">0/3</span></div></div><span class="pill">+100 Coins</span></div><div class="progress"><div id="missionBar" style="width:0%"></div></div><button class="btn secondary" onclick="missionProgress()">Отметить изучение</button></div></section>
 <section id="passport" class="screen"><h1>Мой паспорт 🌍</h1><p class="sub">Коллекционируй штампы и отмечай путешествия</p><div class="hero" style="background:linear-gradient(135deg,#092342,#164f94);min-height:145px"><h1 style="color:#f6d77b">EasyTrip Passport</h1><p>Паспорт путешественника</p><small>Твоя коллекция открытий</small></div><div class="card"><div class="stats"><div class="stat"><b id="passCountries">6</b><span>Стран</span></div><div class="stat"><b id="passTrips">3</b><span>Поездки</span></div><div class="stat"><b id="passStamps">8</b><span>Штампов</span></div></div></div><div class="tabs"><button class="tab active" data-tab="stamps">Штампы</button><button class="tab" data-tab="countries">Страны</button><button class="tab" data-tab="map">Карта</button></div><div id="passportContent"></div></section>
