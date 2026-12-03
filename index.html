@@ -72,6 +72,59 @@ body{font-size:15px;line-height:1.5;padding-bottom:calc(158px + env(safe-area-in
 #passportContent{padding-bottom:10px}
 @media(max-width:390px){body{padding-left:12px;padding-right:12px}.screen h1{font-size:23px}.nav button{font-size:10px!important}.nav button span{font-size:26px!important}#passport>.hero h1{font-size:24px!important}}
 
+
+/* EasyTrip visual refresh — based on the approved brand moodboard */
+:root{
+ --bg:#F8F8F3; --card:#FFFFFF; --ink:#174F6B; --muted:#71858D;
+ --blue:#174F6B; --soft:#E5F2F5; --line:#DCE9E8; --gold:#F2D879;
+ --sky:#9CCFEA; --mint:#C6EDE5; --sun:#F6DF8D; --sea:#174F6B;
+}
+body{background:var(--bg);color:#244957;font-family:"Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:16px 15px 116px}
+.wrap{max-width:560px}
+.top{align-items:center;margin:4px 2px 18px}
+.brand{font-size:24px;letter-spacing:-1.2px;color:var(--sea);font-weight:900}
+.brand span{color:#68AFCB}
+h1,h2{color:var(--sea);letter-spacing:-.55px}
+h1{font-size:25px;line-height:1.16}
+h2{font-size:19px}
+.sub,.muted{color:#71858D}
+.card{background:var(--card);border:1px solid #E3ECE8;border-radius:22px;padding:17px;margin-bottom:13px;box-shadow:0 7px 22px rgba(23,79,107,.055)}
+.hero{background:linear-gradient(125deg,#174F6B 0%,#287D98 58%,#9CCFEA 100%);color:#fff;padding:23px 21px;border-radius:26px;margin-bottom:15px;min-height:190px;box-shadow:0 12px 26px rgba(23,79,107,.13)}
+.hero:before{content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(255,255,255,.24);border-radius:48% 52% 58% 42%;right:-56px;top:-68px;transform:rotate(28deg)}
+.hero:after{content:"✈";font-size:78px;position:absolute;right:16px;bottom:4px;opacity:.22;transform:rotate(-13deg);color:#fff}
+.hero h1{font-size:29px;line-height:1.1;max-width:280px;color:#fff;position:relative;z-index:1}
+.hero p{font-size:14px;line-height:1.5;max-width:265px;opacity:.93;position:relative;z-index:1}
+.hero .btn{position:relative;z-index:2}
+.btn{border:0;border-radius:15px;padding:14px 16px;background:var(--sea);color:#fff;font-size:15px;font-weight:800;box-shadow:0 5px 12px rgba(23,79,107,.12)}
+.btn:active{transform:scale(.985)}
+.secondary{background:#E6F2F2;color:#174F6B;box-shadow:none}
+.goldbtn{background:var(--sun);color:#5D4B16;box-shadow:none}
+.stats{gap:9px}
+.stat{background:#EFF7F4;padding:13px 5px;border-radius:16px}
+.stat b{color:var(--sea)}
+.stat span{color:#71858D}
+.badge{background:linear-gradient(135deg,#DDF2F0,#9CCFEA);box-shadow:0 0 0 3px #fff,0 0 0 1px #D5E7E5}
+.progress{background:#E8EFEC}
+.progress div{background:linear-gradient(90deg,#65B8B0,#9CCFEA)}
+.tabs{background:#EAF1EE;border-radius:14px}
+.tab{color:#6C8188}
+.tab.active{color:var(--sea);box-shadow:0 2px 8px rgba(23,79,107,.07)}
+.nav{background:rgba(255,255,252,.96);border-top:1px solid #DFEAE6;backdrop-filter:blur(14px);box-shadow:0 -5px 18px rgba(23,79,107,.04)}
+.nav button{color:#829398}
+.nav button.active{color:var(--sea)}
+.wizinput,#wizcontent input[type=date],#wizcontent select,#wizcontent textarea{border:1px solid #D5E5E1;border-radius:15px;background:#fff;color:#244957}
+.wizardbox{border-radius:25px}
+.wiztop{color:var(--sea)}
+.pill{background:#F9EDBE;color:#705A18;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:750}
+.stamp{background:#F8FBF9;border-color:#D2E4DE;border-radius:17px}
+.stamp.open{background:#EAF6F2;border-color:#BBDDD4}
+.stamp b{color:var(--sea)}
+.map{background:linear-gradient(135deg,#DDF1F3,#B7E4DA);border-radius:20px}
+.achicon{background:#F9EDBE}
+.achicon.done{background:#DDF2E7}
+button{transition:transform .12s ease,opacity .12s ease}
+@media(max-width:380px){body{padding-left:12px;padding-right:12px}.hero{padding:20px 18px}.hero h1{font-size:26px}}
+
 </style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
 <section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><h2>🎯 Задание недели</h2><div class="row"><div style="font-size:28px">🧭</div><div class="grow"><b>Изучи 3 новых направления</b><div class="muted">Прогресс: <span id="missionLabel">0/3</span></div></div><span class="pill">+100 Coins</span></div><div class="progress"><div id="missionBar" style="width:0%"></div></div><button class="btn secondary" onclick="missionProgress()">Отметить изучение</button></div></section>
 <section id="passport" class="screen"><h1>Мой паспорт 🌍</h1><p class="sub">Коллекционируй штампы и отмечай путешествия</p><div class="hero" style="background:linear-gradient(135deg,#092342,#164f94);min-height:145px"><h1 style="color:#f6d77b">EasyTrip Passport</h1><p>Паспорт путешественника</p><small>Твоя коллекция открытий</small></div><div class="card"><div class="stats"><div class="stat"><b id="passCountries">6</b><span>Стран</span></div><div class="stat"><b id="passTrips">3</b><span>Поездки</span></div><div class="stat"><b id="passStamps">8</b><span>Штампов</span></div></div></div><div class="tabs"><button class="tab active" data-tab="stamps">Штампы</button><button class="tab" data-tab="countries">Страны</button><button class="tab" data-tab="map">Карта</button></div><div id="passportContent"></div></section>
