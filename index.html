@@ -162,25 +162,37 @@ body{padding-bottom:calc(156px + env(safe-area-inset-bottom)) !important}
 }
 
 .guide{max-height:68vh;overflow:auto;padding-right:2px}.guide-hero{background:linear-gradient(135deg,#eaf2ff,#e7f7f3);border-radius:16px;padding:16px;margin-bottom:12px}.guide-city{font-size:22px;font-weight:850}.guide-section{border:1px solid var(--line);border-radius:15px;padding:13px;margin:10px 0}.guide-section h3{font-size:15px;margin:0 0 8px}.guide-section ul{padding-left:19px;margin:6px 0}.guide-section li{margin:6px 0;font-size:13px;line-height:1.4}.guide .stats{margin-top:8px}.guide .row .btn{flex:1}
-/* Stage 2 navigation fix: keep destination guide above the wizard in Telegram WebApp */
+/* Stage 2 guide modal: Telegram viewport, visible actions, and clean close behavior */
 #modal.modal {
   position: fixed !important;
   inset: 0 !important;
   z-index: 2147483000 !important;
   isolation: isolate;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 12px 12px calc(20px + env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box;
 }
-#modal.modal.show {
-  display: flex !important;
-  align-items: flex-end;
-  visibility: visible !important;
-}
+#modal.modal.show { display: flex !important; }
 #modal.modal .sheet {
   position: relative;
-  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   width: 100%;
-  max-height: min(88vh, 900px);
+  max-width: 560px;
+  max-height: min(72vh, calc(var(--tg-viewport-height, 100dvh) - 140px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+#modal.modal .sheet > #modalText { min-height: 0; }
+#modal.modal #modalText > .guide > .row:last-child {
+  position: sticky;
+  bottom: -18px;
+  z-index: 2;
+  padding: 10px 0 6px;
+  background: #fff;
 }
 </style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
 <section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><h2>🎯 Задание недели</h2><div class="row"><div style="font-size:28px">🧭</div><div class="grow"><b>Изучи 3 новых направления</b><div class="muted">Прогресс: <span id="missionLabel">0/3</span></div></div><span class="pill">+100 Coins</span></div><div class="progress"><div id="missionBar" style="width:0%"></div></div><button class="btn secondary" onclick="missionProgress()">Отметить изучение</button></div></section>
@@ -244,7 +256,7 @@ const wizardSteps=[
 let W=JSON.parse(localStorage.getItem('easytripSearchDraft')||'{}'),wi=Number(localStorage.getItem('easytripWizardStep')||0);
 function persistWizard(){localStorage.setItem('easytripSearchDraft',JSON.stringify(W));localStorage.setItem('easytripWizardStep',String(wi));if(!['summary','results'].includes(String(wi)))localStorage.setItem('easytripWizardMode','steps')}
 function openWizard(){W=JSON.parse(localStorage.getItem('easytripSearchDraft')||'{}');let mode=localStorage.getItem('easytripWizardMode')||'steps';wi=Math.min(Number(localStorage.getItem('easytripWizardStep')||0),wizardSteps.length-1);document.getElementById('wizard').classList.add('show');if(mode==='summary')showWizardSummary();else if(mode==='results')renderRecommendations();else renderWizard()}
-function closeWizard(){persistWizard();document.getElementById('wizard').classList.remove('show')}
+function closeWizard(){persistWizard();closeModal();document.getElementById('wizard').classList.remove('show')}
 function wizardBack(){if(wi>0){wi--;renderWizard()}else closeWizard()}
 function wizardNext(){let st=wizardSteps[wi];if(st.type==='text'&&!String(W.origin||'').trim()){toast('Укажи город отправления');return}if(st.type==='text'&&!CITY_OPTIONS.some(c=>c.split(',')[0].toLocaleLowerCase('ru')===String(W.origin).split(',')[0].trim().toLocaleLowerCase('ru'))){toast('Выбери город из предложенного списка');return}if(st.type==='dates'&&(!W.startDate||!W.endDate)){toast('Укажи обе даты поездки');return}if(st.type==='dates'&&W.endDate<W.startDate){toast('Дата возвращения не может быть раньше вылета');return}if(st.type==='single'&&!W[st.key]&&!(st.key==='budget'&&Number(W.budgetAmount)>0)){toast('Выбери вариант или введи сумму бюджета');return}if(st.key==='companions'&&W.companions?.includes('Семья')&&(Number(W.familyCount)<2||Number(W.familyCount)>12)){toast('Укажи от 2 до 12 человек');return}if(st.key==='companions'&&W.companions?.includes('Компания')&&(Number(W.friendsCount)<2||Number(W.friendsCount)>20)){toast('Укажи от 2 до 20 друзей');return}if(st.type==='multi'&&!(W.interests||[]).length&& !W.skipInterests){toast('Выбери интерес или нажми «Пропустить»');return}if(st.key==='budget'&&W.budgetAmount&&!(Number(W.budgetAmount)>0)){toast('Введи корректную сумму бюджета');return}persistWizard();if(wi<wizardSteps.length-1){wi++;persistWizard();renderWizard()}else {localStorage.setItem('easytripWizardStep',String(wi));localStorage.setItem('easytripWizardMode','summary');showWizardSummary()}}
 function wizardSelect(idx){let st=wizardSteps[wi];W[st.key]=st.options[idx];if(st.key==='budget'&&W.budget)W.budgetAmount=W.budgetAmount||'';persistWizard();renderWizard()}
