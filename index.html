@@ -161,7 +161,28 @@ body{padding-bottom:calc(156px + env(safe-area-inset-bottom)) !important}
   .wizactions .btn{min-height:44px;padding:10px 12px;}
 }
 
-.guide{max-height:68vh;overflow:auto;padding-right:2px}.guide-hero{background:linear-gradient(135deg,#eaf2ff,#e7f7f3);border-radius:16px;padding:16px;margin-bottom:12px}.guide-city{font-size:22px;font-weight:850}.guide-section{border:1px solid var(--line);border-radius:15px;padding:13px;margin:10px 0}.guide-section h3{font-size:15px;margin:0 0 8px}.guide-section ul{padding-left:19px;margin:6px 0}.guide-section li{margin:6px 0;font-size:13px;line-height:1.4}.guide .stats{margin-top:8px}.guide .row .btn{flex:1}</style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
+.guide{max-height:68vh;overflow:auto;padding-right:2px}.guide-hero{background:linear-gradient(135deg,#eaf2ff,#e7f7f3);border-radius:16px;padding:16px;margin-bottom:12px}.guide-city{font-size:22px;font-weight:850}.guide-section{border:1px solid var(--line);border-radius:15px;padding:13px;margin:10px 0}.guide-section h3{font-size:15px;margin:0 0 8px}.guide-section ul{padding-left:19px;margin:6px 0}.guide-section li{margin:6px 0;font-size:13px;line-height:1.4}.guide .stats{margin-top:8px}.guide .row .btn{flex:1}
+/* Stage 2 navigation fix: keep destination guide above the wizard in Telegram WebApp */
+#modal.modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  isolation: isolate;
+}
+#modal.modal.show {
+  display: flex !important;
+  align-items: flex-end;
+  visibility: visible !important;
+}
+#modal.modal .sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-height: min(88vh, 900px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+</style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
 <section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><h2>🎯 Задание недели</h2><div class="row"><div style="font-size:28px">🧭</div><div class="grow"><b>Изучи 3 новых направления</b><div class="muted">Прогресс: <span id="missionLabel">0/3</span></div></div><span class="pill">+100 Coins</span></div><div class="progress"><div id="missionBar" style="width:0%"></div></div><button class="btn secondary" onclick="missionProgress()">Отметить изучение</button></div></section>
 <section id="passport" class="screen"><h1>Мой паспорт 🌍</h1><p class="sub">Коллекционируй штампы и отмечай путешествия</p><div class="hero" style="background:linear-gradient(135deg,#092342,#164f94);min-height:145px"><h1 style="color:#f6d77b">EasyTrip Passport</h1><p>Паспорт путешественника</p><small>Твоя коллекция открытий</small></div><div class="card"><div class="stats"><div class="stat"><b id="passCountries">6</b><span>Стран</span></div><div class="stat"><b id="passTrips">3</b><span>Поездки</span></div><div class="stat"><b id="passStamps">8</b><span>Штампов</span></div></div></div><div class="tabs"><button class="tab active" data-tab="stamps">Штампы</button><button class="tab" data-tab="countries">Страны</button><button class="tab" data-tab="map">Карта</button></div><div id="passportContent"></div></section>
 <section id="trips" class="screen"><h1>Мои поездки 🧳</h1><p class="sub">Сохранённые планы и история путешествий</p><div id="chosenTrips"></div><div id="savedCollections"></div><div class="card"><div class="row"><div style="font-size:32px">🏖️</div><div class="grow"><b>Летний отпуск 2027</b><div class="muted">Москва · 2 человека · 23 авг — 3 сен</div></div><span class="pill">План</span></div><button class="btn secondary" style="margin-top:10px" onclick="toast('Повторный поиск подключим к backend')">Повторить поиск</button></div><div class="card"><div class="row"><div style="font-size:32px">🇯🇵</div><div class="grow"><b>Япония · Апрель 2026</b><div class="muted">Путешествие завершено</div></div></div></div></section>
@@ -317,7 +338,14 @@ function renderDestinationDetails(countryName){
  const pet=(W.pets||'').includes('Да')?'С питомцем: отдельно проверь правила ввоза, перевозчика и подтверждение pet-friendly размещения.':'';
  document.getElementById('modalTitle').textContent=`${c.emoji||'🌍'} ${c.country} — путеводитель`;
  document.getElementById('modalText').innerHTML=`<div class="guide"><div class="guide-hero"><div class="guide-city">${escapeHTML(city)}</div><div class="muted">${escapeHTML(c.continent||'')} · ${escapeHTML((c.rest_types||[]).join(' / '))}</div><p>${escapeHTML(guide.intro||`Идея поездки в ${c.country}: ${city} и другие интересные места страны.`)}</p></div><div class="guide-section"><h3>✨ Что посмотреть</h3><ul>${highlights.map(x=>`<li>${escapeHTML(x)}</li>`).join('')}</ul></div><div class="guide-section"><h3>🗓️ Пример маршрута на ${days} ${days===1?'день':days<5?'дня':'дней'}</h3><ul>${itinerary.map(x=>`<li>${escapeHTML(x)}</li>`).join('')}</ul><p class="muted">Примерный план, не расписание экскурсий и не подтверждённый маршрут.</p></div><div class="guide-section"><h3>💰 Бюджетный ориентир</h3><div class="stats"><div class="stat"><b>${rub(c.budget_min)}</b><span>от / человек</span></div><div class="stat"><b>${rub(c.budget_max)}</b><span>до / человек</span></div><div class="stat"><b>${rub(perDay)}</b><span>ориентир в день</span></div></div><p class="muted">Ориентир из базы EasyTrip, не актуальная котировка. Расходы зависят от дат, города вылета и стиля отдыха.</p></div><div class="guide-section"><h3>ℹ️ Перед поездкой</h3><ul><li>${visa} — перепроверь требования для своего гражданства.</li><li>Лучшие месяцы по базе: ${escapeHTML((c.best_months||[]).join(', ')||'нет данных')}.</li><li>Температура в базе: ${escapeHTML(c.temperature||'нет данных')} — не прогноз погоды.</li>${tips.map(x=>`<li>${escapeHTML(x)}</li>`).join('')}${pet?`<li>${escapeHTML(pet)}</li>`:''}</ul></div><div class="row"><button class="btn secondary" onclick="openFlightSearch('${escapeHTML(city)}')">✈️ Билеты</button><button class="btn" onclick="openHotelSearch('${escapeHTML(d.hotel_destination||city+', '+c.country)}')">🏨 Отели</button></div></div>`;
- document.getElementById('modal').classList.add('show');
+ const guideModal=document.getElementById('modal');
+ // Re-parent to body so no transformed/overflowing wizard ancestor can trap the overlay.
+ if(guideModal && guideModal.parentElement!==document.body) document.body.appendChild(guideModal);
+ if(guideModal){
+   guideModal.style.zIndex='2147483000';
+   guideModal.style.position='fixed';
+   guideModal.classList.add('show');
+ }
 }
 
 function renderRecommendations(){
