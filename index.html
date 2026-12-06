@@ -125,6 +125,18 @@ h2{font-size:19px}
 button{transition:transform .12s ease,opacity .12s ease}
 @media(max-width:380px){body{padding-left:12px;padding-right:12px}.hero{padding:20px 18px}.hero h1{font-size:26px}}
 
+
+/* Visibility and mobile safe-area fixes */
+body{padding-bottom:calc(156px + env(safe-area-inset-bottom)) !important}
+.screen{padding-bottom:24px}
+.hero{isolation:isolate;position:relative;background:linear-gradient(115deg,rgba(23,79,107,.98) 0%,rgba(40,125,152,.94) 58%,rgba(156,207,234,.88) 100%) !important}
+.hero:before{z-index:-1;background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%)}
+.hero h1{color:#fff !important;text-shadow:0 2px 8px rgba(8,43,58,.2)}
+.hero p{color:#fff !important;opacity:1 !important;font-weight:600;text-shadow:0 1px 5px rgba(8,43,58,.45);max-width:290px}
+.nav{min-height:76px;padding:8px 3px calc(10px + env(safe-area-inset-bottom)) !important;z-index:100}
+.nav button{min-height:58px}
+@media(max-width:390px){body{padding-bottom:calc(150px + env(safe-area-inset-bottom)) !important}.hero p{font-size:14px;max-width:270px}}
+
 </style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
 <section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><h2>🎯 Задание недели</h2><div class="row"><div style="font-size:28px">🧭</div><div class="grow"><b>Изучи 3 новых направления</b><div class="muted">Прогресс: <span id="missionLabel">0/3</span></div></div><span class="pill">+100 Coins</span></div><div class="progress"><div id="missionBar" style="width:0%"></div></div><button class="btn secondary" onclick="missionProgress()">Отметить изучение</button></div></section>
 <section id="passport" class="screen"><h1>Мой паспорт 🌍</h1><p class="sub">Коллекционируй штампы и отмечай путешествия</p><div class="hero" style="background:linear-gradient(135deg,#092342,#164f94);min-height:145px"><h1 style="color:#f6d77b">EasyTrip Passport</h1><p>Паспорт путешественника</p><small>Твоя коллекция открытий</small></div><div class="card"><div class="stats"><div class="stat"><b id="passCountries">6</b><span>Стран</span></div><div class="stat"><b id="passTrips">3</b><span>Поездки</span></div><div class="stat"><b id="passStamps">8</b><span>Штампов</span></div></div></div><div class="tabs"><button class="tab active" data-tab="stamps">Штампы</button><button class="tab" data-tab="countries">Страны</button><button class="tab" data-tab="map">Карта</button></div><div id="passportContent"></div></section>
