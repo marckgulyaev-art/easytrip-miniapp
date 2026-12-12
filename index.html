@@ -388,20 +388,21 @@ function openExternalSearch(url){
  const target=String(url||'').trim();
  if(!/^https:\/\//i.test(target)){toast('Не удалось сформировать ссылку для поиска');return false}
  const tg=window.Telegram&&window.Telegram.WebApp;
- // In Telegram, open the provider through the official external-link API,
- // then close the Mini App so Telegram Desktop does not leave the browser behind it.
+ // Open the provider with Telegram's external-link API, but keep EasyTrip alive.
+ // The user can return to the Mini App without losing the current screen/search state.
  if(tg&&typeof tg.openLink==='function'){
    try{
      tg.openLink(target,{try_instant_view:false});
-     if(typeof tg.close==='function'){
-       window.setTimeout(()=>{try{tg.close()}catch(e){console.warn('Telegram close failed',e)}},250);
-     }
      return true;
    }catch(e){console.warn('Telegram openLink failed',e)}
  }
- // Outside Telegram, navigate in the current tab instead of creating a popup
- // that may open behind the application window.
- try{window.location.assign(target);return true}catch(e){console.warn('External navigation failed',e)}
+ // Outside Telegram, open a separate tab where possible; keep the current app page intact.
+ try{
+   const opened=window.open(target,'_blank','noopener,noreferrer');
+   if(opened)return true;
+   window.location.assign(target);
+   return true;
+ }catch(e){console.warn('External navigation failed',e)}
  toast('Не удалось открыть ссылку. Попробуй ещё раз.');return false
 }
 function dateLabel(date){if(!date)return '';const d=new Date(date+'T12:00:00');return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`}
