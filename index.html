@@ -421,7 +421,7 @@ function openFlightSearch(city){
 function openFlightSearchForm(city){
  const from=(W.origin||'').trim();
  document.getElementById('modalTitle').textContent='✈️ Поиск билетов';
- document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Откуда</label><input id="flightFrom" value="${escapeHTML(from)}"></div><div class="searchfield"><label>Куда</label><input id="flightTo" value="${escapeHTML(city)}"></div><div class="searchrow"><div class="searchfield"><label>Туда</label><input id="flightDate" type="date" value="${W.startDate||''}"></div><div class="searchfield"><label>Обратно</label><input id="flightReturn" type="date" value="${W.endDate||''}"></div></div><div class="searchfield"><label>Пассажиры</label><select id="flightPax">${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}" ${companionCount()===n?'selected':''}>${n} ${n===1?'пассажир':n<5?'пассажира':'пассажиров'}</option>`).join('')}</select></div><button class="btn" onclick="submitFlightSearch()">Найти билеты →</button></div>`;
+ document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Откуда</label><input id="flightFrom" value="${escapeHTML(from)}"></div><div class="searchfield"><label>Куда</label><input id="flightTo" value="${escapeHTML(city)}"></div><div class="searchrow"><div class="searchfield"><label>Туда</label><input id="flightDate" type="date" value="${W.startDate||''}"></div><div class="searchfield"><label>Обратно</label><input id="flightReturn" type="date" value="${W.endDate||''}"></div></div><div class="searchfield"><label>Пассажиры</label><select id="flightPax">${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}" ${companionCount()===n?'selected':''}>${n} ${n===1?'пассажир':n<5?'пассажира':'пассажиров'}</option>`).join('')}</select></div><button class="btn" onclick="submitFlightSearch()">Найти билеты →</button><div id="flightResults" style="margin-top:12px"></div></div>`;
  document.getElementById('modal').classList.add('show');
 }
 function cityIata(city){
@@ -440,18 +440,28 @@ function cityIata(city){
  if(/^[A-Z]{3}$/i.test(raw))return raw.toUpperCase();
  return map[name]||'';
 }
-function submitFlightSearch(){
+async function submitFlightSearch(){
  const from=document.getElementById('flightFrom').value.trim(),to=document.getElementById('flightTo').value.trim(),d=document.getElementById('flightDate').value,r=document.getElementById('flightReturn').value,p=Math.max(1,Math.min(20,parseInt(document.getElementById('flightPax').value,10)||companionCount()));
  if(!from||!to){toast('Заполни города');return}
  const normalize=x=>String(x).split(',')[0].trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
  if(normalize(from)===normalize(to)){toast('Город вылета и назначения совпадают. Измени город отправления.');return}
  if(d&&r&&r<d){toast('Дата возвращения не может быть раньше вылета');return}
- 
  const fi=cityIata(from),ti=cityIata(to);
- if(!fi||!ti){toast('Не удалось определить аэропорт одного из городов. Выбери город из списка или укажи его IATA-код.');return}
- const ddmm=iso=>{if(!iso)return '';const [,m,day]=iso.split('-');return day+m};
- const route=fi+(d?ddmm(d):'')+ti+(r?ddmm(r)+fi:'')+String(p);
- closeModal();openExternalSearch('https://www.aviasales.ru/search/'+route);
+ if(!fi||!ti){toast('Не удалось определить аэропорт одного из городов. Укажи город или IATA-код.');return}
+ const box=document.getElementById('flightResults');
+ box.innerHTML='<p class="muted">Ищем цены Aviasales…</p>';
+ try{
+   const qs=new URLSearchParams({origin:fi,destination:ti,currency:'rub',limit:'10'});
+   if(d)qs.set('departure_at',d);if(r)qs.set('return_at',r);
+   const data=await api('/api/flights/search?'+qs.toString());
+   if(!data.results?.length){box.innerHTML='<div class="card"><b>Пока нет подходящих цен в кэше Aviasales</b><p class="muted">Это не означает, что рейсов нет. Открой полный поиск, чтобы проверить доступность.</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+p+')">Открыть Aviasales →</button></div>';return}
+   box.innerHTML='<h3>Найденные цены · Aviasales</h3>'+data.results.map((x,i)=>`<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(x.origin||fi)} → ${escapeHTML(x.destination||ti)}</b><div class="muted">${dateLabel(x.depart_date)||'Дата не указана'}${x.return_date?' — '+dateLabel(x.return_date):''}</div><div class="muted">${x.transfers===0?'Без пересадок':x.transfers!=null?x.transfers+' пересадок':'Пересадки не указаны'}${x.duration?' · '+Math.round(x.duration/60)+' ч':''}</div></div><b style="white-space:nowrap">${Number(x.price||0).toLocaleString('ru-RU')} ₽</b></div><button class="btn" style="width:100%;margin-top:8px" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+(x.depart_date||d)+'\',\''+(x.return_date||r)+'\','+p+')">Проверить билет →</button></div>`).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
+ }catch(e){box.innerHTML='<div class="card"><b>Не удалось загрузить цены</b><p class="muted">'+escapeHTML(e.message)+'</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+p+')">Перейти к поиску Aviasales →</button></div>'}
+}
+function openProviderFlightSearch(fi,ti,d,r,p){
+ const ddmm=iso=>{if(!iso)return '';const parts=iso.split('-');return parts.length===3?parts[2]+parts[1]:''};
+ const route=fi+ddmm(d)+ti+(r?ddmm(r)+fi:'')+String(p);
+ return openExternalSearch('https://www.aviasales.ru/search/'+route);
 }
 
 function openHotelSearch(city){
