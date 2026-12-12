@@ -407,17 +407,13 @@ function openExternalSearch(url){
 }
 function dateLabel(date){if(!date)return '';const d=new Date(date+'T12:00:00');return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`}
 function openFlightSearch(city){
- // One tap from a recommendation opens the provider directly; no intermediate modal.
+ // Keep the traveler inside EasyTrip first: show cached Aviasales prices in the Mini App.
+ // The external Aviasales handoff is offered only after the user chooses to verify a fare.
  const from=(W.origin||'').trim(),to=String(city||'').trim();
- const fi=cityIata(from),ti=cityIata(to);
- if(!from||!fi){toast('Укажи город вылета в анкете, чтобы открыть поиск билетов');return false}
- if(!to||!ti){toast('Для этого направления пока не определён код аэропорта. Можно открыть Aviasales и выбрать город вручную.');return openExternalSearch('https://www.aviasales.ru/')}
- const d=W.flexible?'':(W.startDate||''),r=W.flexible?'':(W.endDate||'');
- if(d&&r&&r<d){toast('Дата возвращения раньше даты вылета — исправь даты в анкете');return false}
- const pax=Math.max(1,Math.min(20,Number(companionCount())||1));
- const ddmm=iso=>{if(!iso)return '';const parts=iso.split('-');return parts.length===3?parts[2]+parts[1]:''};
- const route=fi+ddmm(d)+ti+(r?ddmm(r)+fi:'')+String(pax);
- return openExternalSearch('https://www.aviasales.ru/search/'+route);
+ if(!from||!cityIata(from)){toast('Укажи город вылета в анкете, чтобы найти билеты');return false}
+ if(!to||!cityIata(to)){toast('Для этого направления пока не определён код аэропорта');return false}
+ openFlightSearchForm(to);
+ return true;
 }
 function openFlightSearchForm(city){
  const from=(W.origin||'').trim();
@@ -456,7 +452,7 @@ async function submitFlightSearch(){
    if(d)qs.set('departure_at',d);if(r)qs.set('return_at',r);
    const data=await api('/api/flights/search?'+qs.toString());
    if(!data.results?.length){box.innerHTML='<div class="card"><b>Пока нет подходящих цен в кэше Aviasales</b><p class="muted">Это не означает, что рейсов нет. Открой полный поиск, чтобы проверить доступность.</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+p+')">Открыть Aviasales →</button></div>';return}
-   box.innerHTML='<h3>Найденные цены · Aviasales</h3>'+data.results.map((x,i)=>`<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(x.origin||fi)} → ${escapeHTML(x.destination||ti)}</b><div class="muted">${dateLabel(x.depart_date)||'Дата не указана'}${x.return_date?' — '+dateLabel(x.return_date):''}</div><div class="muted">${x.transfers===0?'Без пересадок':x.transfers!=null?x.transfers+' пересадок':'Пересадки не указаны'}${x.duration?' · '+Math.round(x.duration/60)+' ч':''}</div></div><b style="white-space:nowrap">${Number(x.price||0).toLocaleString('ru-RU')} ₽</b></div><button class="btn" style="width:100%;margin-top:8px" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+(x.depart_date||d)+'\',\''+(x.return_date||r)+'\','+p+')">Проверить билет →</button></div>`).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
+   box.innerHTML='<h3>Найденные цены · Aviasales</h3>'+data.results.map((x,i)=>`<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(x.origin||fi)} → ${escapeHTML(x.destination||ti)}</b><div class="muted">${dateLabel(x.depart_date)||'Дата не указана'}${x.return_date?' — '+dateLabel(x.return_date):''}</div><div class="muted">${x.airline?'Авиакомпания: '+escapeHTML(x.airline)+' · ':''}${x.transfers===0?'Без пересадок':x.transfers!=null?x.transfers+' пересадок':'Пересадки не указаны'}${x.duration?' · '+Math.round(x.duration/60)+' ч':''}</div></div><b style="white-space:nowrap">${Number(x.price||0).toLocaleString('ru-RU')} ₽</b></div><button class="btn" style="width:100%;margin-top:8px" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+(x.depart_date||d)+'\',\''+(x.return_date||r)+'\','+p+')">Проверить билет →</button></div>`).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
  }catch(e){box.innerHTML='<div class="card"><b>Не удалось загрузить цены</b><p class="muted">'+escapeHTML(e.message)+'</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+p+')">Перейти к поиску Aviasales →</button></div>'}
 }
 function openProviderFlightSearch(fi,ti,d,r,p){
