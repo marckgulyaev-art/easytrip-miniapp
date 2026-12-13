@@ -446,20 +446,22 @@ async function submitFlightSearch(){
  const fi=cityIata(from),ti=cityIata(to);
  if(!fi||!ti){toast('Не удалось определить аэропорт одного из городов. Укажи город или IATA-код.');return}
  const box=document.getElementById('flightResults');
+ if(!box.dataset.choiceHandler){
+   box.addEventListener('click',function(ev){
+     const btn=ev.target.closest('.flight-choice-btn');
+     if(!btn)return;
+     ev.preventDefault();ev.stopPropagation();
+     confirmFlightChoice(btn.dataset.origin,btn.dataset.destination,btn.dataset.departure,btn.dataset.return,Number(btn.dataset.pax)||1,Number(btn.dataset.price)||0,btn.dataset.airline||'');
+   });
+   box.dataset.choiceHandler='1';
+ }
  box.innerHTML='<p class="muted">Ищем цены Aviasales…</p>';
  try{
    const qs=new URLSearchParams({origin:fi,destination:ti,currency:'rub',limit:'10'});
    if(d)qs.set('departure_at',d);if(r)qs.set('return_at',r);
    const data=await api('/api/flights/search?'+qs.toString());
    if(!data.results?.length){box.innerHTML='<div class="card"><b>Пока нет подходящих цен в кэше Aviasales</b><p class="muted">Это не означает, что рейсов нет. Открой полный поиск, чтобы проверить доступность.</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+p+')">Открыть Aviasales →</button></div>';return}
-   box.innerHTML='<h3>Найденные цены · Aviasales</h3>'+data.results.map((x,i)=>`<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(x.origin||fi)} → ${escapeHTML(x.destination||ti)}</b><div class="muted">${dateLabel(x.depart_date)||'Дата не указана'}${x.return_date?' — '+dateLabel(x.return_date):''}</div><div class="muted">${x.airline?'Авиакомпания: '+escapeHTML(x.airline)+' · ':''}${x.transfers===0?'Без пересадок':x.transfers!=null?x.transfers+' пересадок':'Пересадки не указаны'}${x.duration?' · '+Math.round(x.duration/60)+' ч':''}</div></div><b style="white-space:nowrap">${Number(x.price||0).toLocaleString('ru-RU')} ₽</b></div><button type="button" class="btn flight-choice-btn" style="width:100%;margin-top:8px" data-origin="${escapeHTML(x.origin||fi)}" data-destination="${escapeHTML(x.destination||ti)}" data-departure="${escapeHTML(x.depart_date||d||'')}" data-return="${escapeHTML(x.return_date||r||'')}" data-pax="${p}" data-price="${Number(x.price||0)}" data-airline="${escapeHTML(x.airline||'')}">Выбрать этот вариант →</button></div>`).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
-   box.querySelectorAll('.flight-choice-btn').forEach(btn=>{
-     btn.onclick=function(ev){
-       ev.preventDefault();
-       const b=ev.currentTarget;
-       confirmFlightChoice(b.dataset.origin,b.dataset.destination,b.dataset.departure,b.dataset.return,Number(b.dataset.pax)||1,Number(b.dataset.price)||0,b.dataset.airline||'');
-     };
-   });
+   box.innerHTML='<h3>Найденные цены · Aviasales</h3>'+data.results.map((x,i)=>`<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(x.origin||fi)} → ${escapeHTML(x.destination||ti)}</b><div class="muted">${dateLabel(x.depart_date)||'Дата не указана'}${x.return_date?' — '+dateLabel(x.return_date):''}</div><div class="muted">${x.airline?'Авиакомпания: '+escapeHTML(x.airline)+' · ':''}${x.transfers===0?'Без пересадок':x.transfers!=null?x.transfers+' пересадок':'Пересадки не указаны'}${x.duration?' · '+Math.round(x.duration/60)+' ч':''}</div></div><b style="white-space:nowrap">${Number(x.price||0).toLocaleString('ru-RU')} ₽</b></div><button class="btn flight-choice-btn" style="width:100%;margin-top:8px" data-origin="${escapeHTML(x.origin||fi)}" data-destination="${escapeHTML(x.destination||ti)}" data-departure="${escapeHTML(x.depart_date||d||'')}" data-return="${escapeHTML(x.return_date||r||'')}" data-pax="${p}" data-price="${Number(x.price||0)}" data-airline="${escapeHTML(x.airline||'')}">Выбрать этот вариант →</button></div>`).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
  }catch(e){box.innerHTML='<div class="card"><b>Не удалось загрузить цены</b><p class="muted">'+escapeHTML(e.message)+'</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+p+')">Перейти к поиску Aviasales →</button></div>'}
 }
 function confirmFlightChoice(fi,ti,d,r,p,price,airline){
@@ -474,10 +476,13 @@ function confirmFlightChoice(fi,ti,d,r,p,price,airline){
    (airline?'<p class="muted">Авиакомпания: '+escapeHTML(airline)+'</p>':'')+
    '<p><b>'+escapeHTML(priceText)+'</b></p>'+
    '<p class="muted">Цена предварительная. На Aviasales проверь наличие рейса и итоговую стоимость перед покупкой.</p>'+
-   '<button type="button" class="btn" id="confirmAviasalesBtn" style="width:100%" data-origin="'+escapeHTML(fi)+'" data-destination="'+escapeHTML(ti)+'" data-departure="'+escapeHTML(d||'')+'" data-return="'+escapeHTML(r||'')+'" data-pax="'+p+'">Продолжить на Aviasales →</button></div>';
+   '<button class="btn" id="confirmAviasalesBtn" style="width:100%" data-origin="'+escapeHTML(fi)+'" data-destination="'+escapeHTML(ti)+'" data-departure="'+escapeHTML(d||'')+'" data-return="'+escapeHTML(r||'')+'" data-pax="'+p+'">Продолжить на Aviasales →</button><button class="btn secondary" id="addHotelToPackageBtn" style="width:100%;margin-top:8px">🏨 Подобрать отель к этому перелёту</button></div>';
  const confirmBtn=document.getElementById('confirmAviasalesBtn');
  confirmBtn.addEventListener('click',function(){
    openProviderFlightSearch(this.dataset.origin,this.dataset.destination,this.dataset.departure,this.dataset.return,Number(this.dataset.pax)||1);
+ });
+ document.getElementById('addHotelToPackageBtn').addEventListener('click',function(){
+   openPackageHotelSearch(fi,ti,d,r,p,price,airline);
  });
  document.getElementById('modal').classList.add('show');
 }
@@ -494,31 +499,45 @@ function openProviderFlightSearch(fi,ti,d,r,p){
  return openExternalSearch('https://www.aviasales.ru/search?'+params.toString());
 }
 
-function openHotelSearch(city){
- // Direct deep link from the recommendation card; no modal in between.
- const target=String(city||'').trim();
- if(!target){toast('Не удалось определить город для поиска отеля');return false}
- const ci=W.flexible?'':(W.startDate||''),co=W.flexible?'':(W.endDate||'');
- if(ci&&co&&co<=ci){toast('Дата выезда должна быть позже даты заезда');return false}
- const guests=Math.max(1,Math.min(20,Number(companionCount())||1));
- const citySlug=hotelSlug(target),countrySlug=hotelCountrySlug(target);
- let url='https://ostrovok.ru/';
- if(citySlug&&countrySlug)url=`https://ostrovok.ru/hotel/${countrySlug}/${citySlug}/`;
- const params=new URLSearchParams();
- if(ci&&co)params.set('dates',`${dateLabel(ci)}-${dateLabel(co)}`);
- params.set('guests',String(guests));params.set('rooms','1');params.set('search','yes');
- if(!citySlug)params.set('q',target);
- url+=(url.includes('?')?'&':'?')+params.toString();
- return openExternalSearch(url);
+let selectedPackageFlight=null;
+function openHotelSearch(city){selectedPackageFlight=null;openHotelSearchForm(city);return true}
+function openPackageHotelSearch(fi,ti,d,r,p,price,airline){
+ selectedPackageFlight={origin:fi,destination:ti,departure:d,returnDate:r,pax:p,price,airline};
+ openHotelSearchForm(document.getElementById('flightTo')?.value||ti);
 }
 function openHotelSearchForm(city){
- document.getElementById('modalTitle').textContent='🏨 Поиск отелей';
- document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Город / направление</label><input id="hotelCity" value="${escapeHTML(city)}"></div><div class="searchrow"><div class="searchfield"><label>Заезд</label><input id="hotelIn" type="date" value="${W.startDate||''}"></div><div class="searchfield"><label>Выезд</label><input id="hotelOut" type="date" value="${W.endDate||''}"></div></div><div class="searchrow"><div class="searchfield"><label>Гости</label><select id="hotelGuests">${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}" ${companionCount()===n?'selected':''}>${n} ${n===1?'гость':n<5?'гостя':'гостей'}</option>`).join('')}</select></div><div class="searchfield"><label>Номера</label><select id="hotelRooms"><option>1</option><option>2</option><option>3</option></select></div></div><button class="btn" onclick="submitHotelSearch()">Найти отели на Островке →</button></div>`;
+ const target=String(city||'').trim();
+ const ci=W.flexible?'':(W.startDate||''),co=W.flexible?'':(W.endDate||'');
+ document.getElementById('modalTitle').textContent=selectedPackageFlight?'🏨 Подбор отеля к перелёту':'🏨 Поиск отелей';
+ document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Город / направление</label><input id="hotelCity" value="${escapeHTML(target)}"></div><div class="searchrow"><div class="searchfield"><label>Заезд</label><input id="hotelIn" type="date" value="${ci}"></div><div class="searchfield"><label>Выезд</label><input id="hotelOut" type="date" value="${co}"></div></div><div class="searchfield"><label>Взрослые</label><select id="hotelGuests">${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}" ${companionCount()===n?'selected':''}>${n} ${n===1?'гость':n<5?'гостя':'гостей'}</option>`).join('')}</select></div><button class="btn" onclick="submitHotelSearch()">Найти отели на Яндекс Путешествиях →</button><div id="hotelResults" style="margin-top:12px"></div></div>`;
  document.getElementById('modal').classList.add('show');
 }
-function hotelSlug(city){const slugs={'Тбилиси':'tbilisi','Батуми':'batumi','Гудаури':'gudauri','Стамбул':'istanbul','Анталья':'antalya','Сочи':'sochi','Москва':'moscow','Санкт-Петербург':'saint-petersburg','Пхукет':'phuket','Бангкок':'bangkok','Дананг':'da-nang','Ханой':'hanoi','Куала-Лумпур':'kuala-lumpur','Лангкави':'langkawi','Бишкек':'bishkek','Каракол':'karakol','Алматы':'almaty','Пекин':'beijing','Чэнду':'chengdu','Токио':'tokyo','Осака':'osaka','Сеул':'seoul','Варадеро':'varadero','Белград':'belgrade','Прага':'prague','Рим':'rome','Париж':'paris','Барселона':'barcelona','Лиссабон':'lisbon','Дубай':'dubai','Ереван':'yerevan','Минск':'minsk','Баку':'baku','Ташкент':'tashkent','Мускат':'muscat','Оман':'muscat','Марракеш':'marrakech','Катманду':'kathmandu','Будва':'budva','Подгорица':'podgorica','Мале':'male','Коломбо':'colombo','Хургада':'hurghada','Занзибар':'zanzibar','Момбаса':'mombasa','Сингапур':'singapore','Торонто':'toronto','Нью-Йорк':'new-york','Сидней':'sydney','Окленд':'auckland','Красная Поляна':'krasnaya-polyana'};return slugs[city]||''}
-function hotelCountrySlug(city){const map={'Тбилиси':'georgia','Батуми':'georgia','Гудаури':'georgia','Стамбул':'turkey','Анталья':'turkey','Сочи':'russia','Москва':'russia','Санкт-Петербург':'russia','Пхукет':'thailand','Бангкок':'thailand','Дананг':'vietnam','Ханой':'vietnam','Куала-Лумпур':'malaysia','Лангкави':'malaysia','Бишкек':'kyrgyzstan','Каракол':'kyrgyzstan','Алматы':'kazakhstan','Пекин':'china','Чэнду':'china','Токио':'japan','Осака':'japan','Сеул':'south-korea','Варадеро':'cuba','Белград':'serbia','Прага':'czech-republic','Рим':'italy','Париж':'france','Барселона':'spain','Лиссабон':'portugal','Дубай':'united-arab-emirates','Ереван':'armenia','Минск':'belarus','Баку':'azerbaijan','Ташкент':'uzbekistan','Мускат':'oman','Оман':'oman','Марракеш':'morocco','Катманду':'nepal','Будва':'montenegro','Подгорица':'montenegro','Мале':'maldives','Коломбо':'sri-lanka','Хургада':'egypt','Занзибар':'tanzania','Момбаса':'kenya','Сингапур':'singapore','Торонто':'canada','Нью-Йорк':'usa','Сидней':'australia','Окленд':'new-zealand','Красная Поляна':'russia'};return map[city]||''}
-function submitHotelSearch(){const city=document.getElementById('hotelCity').value.trim(),ci=document.getElementById('hotelIn').value,co=document.getElementById('hotelOut').value,g=document.getElementById('hotelGuests').value,rooms=document.getElementById('hotelRooms').value;if(!city){toast('Укажи город');return}const citySlug=hotelSlug(city),countrySlug=hotelCountrySlug(city);let url='https://ostrovok.ru/';if(citySlug&&countrySlug)url=`https://ostrovok.ru/hotel/${countrySlug}/${citySlug}/`;const params=new URLSearchParams();if(ci&&co){params.set('dates',`${dateLabel(ci)}-${dateLabel(co)}`)}params.set('guests',g);params.set('rooms',rooms);params.set('search','yes');if(!citySlug){params.set('q',city)}url+=(url.includes('?')?'&':'?')+params.toString();openExternalSearch(url);closeModal();toast('Открываем Островок с параметрами поиска') }
+function renderYandexHotelResults(data,city,ci,co,guests){
+ const box=document.getElementById('hotelResults');if(!box)return;
+ if(!data.results?.length){box.innerHTML='<div class="card"><b>Нет доступных предложений по этим параметрам</b><p class="muted">Попробуй изменить даты или город.</p></div>';return}
+ box.innerHTML='<h3>Отели · Яндекс Путешествия</h3>'+data.results.map(h=>{
+  const hotelPrice=Number(h.price||0),flight=selectedPackageFlight,flightTotal=flight?Number(flight.price||0)*Number(flight.pax||1):0,total=hotelPrice+flightTotal;
+  const stars=h.stars?'★'.repeat(Math.min(5,Number(h.stars))):'';
+  const image=h.image_url?`<img src="${escapeHTML(h.image_url)}" alt="${escapeHTML(h.name)}" style="width:100%;height:150px;object-fit:cover;border-radius:12px;margin:8px 0">`:'';
+  const packageBlock=flight?`<div class="stats"><div class="stat"><b>${flightTotal.toLocaleString('ru-RU')} ₽</b><span>Перелёт · ${flight.pax} чел.</span></div><div class="stat"><b>${hotelPrice.toLocaleString('ru-RU')} ₽</b><span>Отель · предложение</span></div><div class="stat"><b>${total.toLocaleString('ru-RU')} ₽</b><span>Ориентир за поездку</span></div></div>`:'';
+  return `<div class="card">${image}<div class="row"><div class="grow"><b>${escapeHTML(h.name)}</b><div class="muted">${stars} ${h.rating?'· ⭐ '+escapeHTML(h.rating):''} ${h.reviews?'· '+Number(h.reviews).toLocaleString('ru-RU')+' отзывов':''}</div></div><b style="white-space:nowrap">${hotelPrice?hotelPrice.toLocaleString('ru-RU')+' ₽':'Цена уточняется'}</b></div><p class="muted">${escapeHTML(h.city||city)}${h.address?' · '+escapeHTML(h.address):''}</p><p class="muted">${escapeHTML(h.meal||'Питание не указано')} · ${escapeHTML(h.cancellation==='FULLY_REFUNDABLE'?'Бесплатная отмена':h.cancellation==='NON_REFUNDABLE'?'Без возврата':'Условия отмены уточняются')}</p>${packageBlock}<button class="btn" style="width:100%;margin-top:8px" onclick="openYandexHotel('${escapeHTML(h.url||'')}')">${flight?'Открыть отель и продолжить →':'Посмотреть отель →'}</button>${flight?`<button class="btn secondary" style="width:100%;margin-top:7px" onclick="openProviderFlightSearch('${escapeHTML(flight.origin)}','${escapeHTML(flight.destination)}','${escapeHTML(flight.departure)}','${escapeHTML(flight.returnDate)}',${Number(flight.pax)||1})">Открыть выбранный перелёт →</button>`:''}</div>`;
+ }).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
+}
+function openYandexHotel(url){if(!url){toast('Ссылка на предложение пока недоступна');return false}return openExternalSearch(url)}
+async function submitHotelSearch(){
+ const city=document.getElementById('hotelCity').value.trim(),ci=document.getElementById('hotelIn').value,co=document.getElementById('hotelOut').value,guests=Math.max(1,Math.min(20,Number(document.getElementById('hotelGuests').value)||1));
+ if(!city){toast('Укажи город');return}if(!ci||!co){toast('Укажи даты заезда и выезда');return}if(co<=ci){toast('Дата выезда должна быть позже даты заезда');return}
+ const box=document.getElementById('hotelResults');box.innerHTML='<p class="muted">Ищем отели на Яндекс Путешествиях…</p>';
+ try{
+  const suggest=await api('/api/hotels/suggest?q='+encodeURIComponent(city));
+  const regions=suggest.regions||[];if(!regions.length){box.innerHTML='<div class="card"><b>Не удалось определить город</b><p class="muted">Уточни название города и попробуй ещё раз.</p></div>';return}
+  const normalized=city.toLocaleLowerCase('ru').replace(/ё/g,'е');
+  const region=regions.find(x=>String(x.name||'').toLocaleLowerCase('ru').replace(/ё/g,'е')===normalized)||regions.find(x=>x.type==='CITY')||regions[0];
+  const qs=new URLSearchParams({geo_id:String(region.geo_id),checkin_date:ci,checkout_date:co,adults:String(guests),limit:'12',order_by:'relevance-desc'});
+  const data=await api('/api/hotels/search?'+qs.toString());
+  renderYandexHotelResults(data,city,ci,co,guests);
+ }catch(e){box.innerHTML='<div class="card"><b>Не удалось загрузить отели</b><p class="muted">'+escapeHTML(e.message)+'</p><p class="muted">Для поиска требуется доступ к API партнёрской сети Яндекс Путешествий.</p></div>'}
+}
 async function recommendFavorite(destination,description,emoji){S.favorites=S.favorites||[];if(S.favorites.some(f=>f.destination===destination)){toast('❤️ Уже есть в избранном');return}const localItem={id:'local_'+Date.now(),destination,description,emoji,local:true};S.favorites.unshift(localItem);save();renderFavorites();toast('❤️ Сохранено в избранном');try{const r=await api('/api/favorites','POST',{destination,description,emoji});if(r.favorites){S.favorites=[...r.favorites,...S.favorites.filter(f=>f.local)];save();renderFavorites()}}catch(e){/* Keep local favorite if API is unavailable */}}
 
 
