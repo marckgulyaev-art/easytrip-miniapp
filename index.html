@@ -681,7 +681,8 @@ async function submitFlightSearch(){
      if(!btn)return;
      ev.preventDefault();ev.stopPropagation();
      const offerUrl=btn.dataset.url||'';
-     if(offerUrl&&/^https:\/\//i.test(offerUrl)){openExternalSearch(offerUrl)}else{openProviderFlightSearch(btn.dataset.origin,btn.dataset.destination,btn.dataset.departure,btn.dataset.return,Number(btn.dataset.adults)||1,Number(btn.dataset.children)||0,Number(btn.dataset.infants)||0)}
+     const isSolo=Number(btn.dataset.adults)===1&&Number(btn.dataset.children)===0&&Number(btn.dataset.infants)===0;
+     if(isSolo&&offerUrl&&/^https:\/\//i.test(offerUrl)){openExternalSearch(offerUrl)}else{openProviderFlightSearch(btn.dataset.origin,btn.dataset.destination,btn.dataset.departure,btn.dataset.return,Number(btn.dataset.adults)||1,Number(btn.dataset.children)||0,Number(btn.dataset.infants)||0)}
    });
    box.dataset.choiceHandler='1';
  }
@@ -691,9 +692,45 @@ async function submitFlightSearch(){
    if(d)qs.set('departure_at',d);if(r)qs.set('return_at',r);
    const data=await api('/api/flights/search?'+qs.toString());
    if(!data.results?.length){box.innerHTML='<div class="card"><b>В кэше Aviasales нет цен на выбранные даты</b><p class="muted">Мы не показываем билеты на соседние дни как совпадение. Проверь наличие рейсов на эти даты в полном поиске Aviasales.</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+adults+','+children+','+infants+')">Открыть Aviasales →</button></div>';return}
-    const airlineNames={U6:'Уральские авиалинии',SU:'Аэрофлот',S7:'S7 Airlines',DP:'Победа','5N':'Smartavia',N4:'Nordwind Airlines',Y7:'NordStar',ZF:'Azur Air',A4:'Азимут',WZ:'Red Wings',TK:'Turkish Airlines',J2:'AZAL',HY:'Uzbekistan Airways',KC:'Air Astana',B2:'Белавиа',FZ:'flydubai',EK:'Emirates',QR:'Qatar Airways',G9:'Air Arabia',PC:'Pegasus Airlines',JU:'Air Serbia',LO:'LOT Polish Airlines',LH:'Lufthansa',AF:'Air France',KL:'KLM',AY:'Finnair',OS:'Austrian Airlines',QR:'Qatar Airways'};
+    const airlineNames={U6:'Уральские авиалинии',SU:'Аэрофлот',S7:'S7 Airlines',DP:'Победа','5N':'Smartavia',N4:'Nordwind Airlines',Y7:'NordStar',ZF:'Azur Air',A4:'Азимут',WZ:'Red Wings',TK:'Turkish Airlines',J2:'AZAL',HY:'Uzbekistan Airways',KC:'Air Astana',B2:'Белавиа',FZ:'flydubai',EK:'Emirates',QR:'Qatar Airways',G9:'Air Arabia',PC:'Pegasus Airlines',JU:'Air Serbia',LO:'LOT Polish Airlines',LH:'Lufthansa',AF:'Air France',KL:'KLM',AY:'Finnair',OS:'Austrian Airlines'};
     const airlineLabel=x=>x.airline_name||airlineNames[String(x.airline||'').toUpperCase()]||x.airline||'Авиакомпания не указана';
-    box.innerHTML='<h3>Найденные варианты · Aviasales</h3>'+data.results.map((x)=>{const dep=(x.departure_at||'').slice(0,10),ret=(x.return_at||'').slice(0,10),outTime=(x.departure_at||'').slice(11,16),backTime=(x.return_at||'').slice(11,16);const duration=x.duration_to||x.duration;const backDuration=x.duration_back;const offerUrl=x.partner_url||x.ticket_url||'';return `<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(x.origin||fi)} → ${escapeHTML(x.destination||ti)}</b><div class="muted">Туда: ${dateLabel(dep)}${outTime?' · '+outTime:''}</div>${ret?`<div class="muted">Обратно: ${dateLabel(ret)}${backTime?' · '+backTime:''}</div>`:''}<div class="muted">${escapeHTML(airlineLabel(x))}${x.flight_number?' · рейс '+escapeHTML(x.flight_number):''}</div>${x.return_airline||x.return_flight_number?`<div class="muted">Обратно: ${escapeHTML(x.return_airline_name||airlineNames[String(x.return_airline||'').toUpperCase()]||x.return_airline||'Авиакомпания не указана')}${x.return_flight_number?' · рейс '+escapeHTML(x.return_flight_number):''}</div>`:''}<div class="muted">Туда: ${x.transfers===0?'без пересадок':x.transfers!=null?x.transfers+' пересад.':'пересадки не указаны'}${duration?' · '+Math.round(duration/60)+' ч':''}${ret?' · обратно: '+(x.return_transfers===0?'без пересадок':x.return_transfers!=null?x.return_transfers+' пересад.':'пересадки не указаны')+(backDuration?' · '+Math.round(backDuration/60)+' ч':''):''}</div></div><b style="white-space:nowrap">${(Number(x.price||0)*Math.max(1,Number(adults)||1)).toLocaleString('ru-RU')} ₽</b></div><p class="muted" style="margin:8px 0 0">Ориентир рассчитан по кэш-цене для ${Math.max(1,Number(adults)||1)} взрослых. Детские тарифы и младенцы в кэш-цене не учтены; точная стоимость группы проверяется на Aviasales. ${x.link_type==='cached_offer'?'Используется ссылка предложения, полученная от Aviasales.':'Откроется поиск по тому же маршруту, датам и составу группы; конкретный тариф может отличаться.'} Проверь наличие и итоговую стоимость перед покупкой.</p><button class="btn flight-choice-btn" style="width:100%;margin-top:8px" data-origin="${escapeHTML(x.origin||fi)}" data-destination="${escapeHTML(x.destination||ti)}" data-departure="${escapeHTML(dep)}" data-return="${escapeHTML(ret)}" data-pax="${p}" data-adults="${adults}" data-children="${children}" data-infants="${infants}" data-price="${Number(x.price||0)}" data-airline="${escapeHTML(airlineLabel(x))}" data-url="${escapeHTML(offerUrl)}" data-affiliate="${x.is_affiliate_link?'true':'false'}">Перейти на Aviasales →</button></div>`}).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цена предварительная и может измениться.')+'</p>';
+    const numericDuration=x=>Number(x.duration_to||x.duration||0)+Number(x.duration_back||0);
+    const priceOf=x=>Number(x.price||0);
+    const ranked=[...data.results].filter(x=>priceOf(x)>0);
+    if(!ranked.length){box.innerHTML='<div class="card"><b>Не удалось определить цены вариантов</b><p class="muted">Попробуй открыть полный поиск Aviasales.</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+adults+','+children+','+infants+')">Открыть Aviasales →</button></div>';return}
+    const cheapest=[...ranked].sort((a,b)=>priceOf(a)-priceOf(b))[0];
+    const withDuration=ranked.filter(x=>numericDuration(x)>0);
+    const fastest=withDuration.length?[...withDuration].sort((a,b)=>numericDuration(a)-numericDuration(b))[0]:null;
+    const maxPrice=Math.max(...ranked.map(priceOf)),minPrice=Math.min(...ranked.map(priceOf));
+    const maxDuration=Math.max(1,...withDuration.map(numericDuration)),minDuration=Math.min(...withDuration.map(numericDuration));
+    const optimal=[...ranked].sort((a,b)=>{
+      const score=x=>{
+        const p=maxPrice===minPrice?0:(priceOf(x)-minPrice)/(maxPrice-minPrice);
+        const dur=numericDuration(x),t=!dur||maxDuration===minDuration?0:(dur-minDuration)/(maxDuration-minDuration);
+        const stops=(Number(x.transfers)||0)+(Number(x.return_transfers)||0);
+        return p*0.55+t*0.35+stops*0.05;
+      };
+      return score(a)-score(b);
+    })[0];
+    const choices=[];
+    const addChoice=(label,description,item)=>{if(item&&!choices.some(c=>c.item===item))choices.push({label,description,item})};
+    addChoice('Самый дешёвый','Минимальная цена среди найденных вариантов',cheapest);
+    addChoice('Самый быстрый','Минимальное суммарное время в пути',fastest);
+    addChoice('Оптимальный','Баланс цены и времени в пути',optimal);
+    const totalPeople=adults+children+infants;
+    const priceNote=children||infants?`Ориентир для ${adults} взрослых по кэш-цене Aviasales. Детские тарифы и тарифы младенцев в этой оценке не учтены; точную стоимость всей группы проверь на Aviasales.`:adults===1?'Цена из кэша Aviasales для одного пассажира; наличие и итоговую стоимость проверь перед покупкой.':`Ориентир рассчитан по кэш-цене для ${adults} взрослых. Детские тарифы и младенцы в кэш-цене не учтены; точную стоимость группы проверь на Aviasales.`;
+    const renderChoice=({label,description,item})=>{
+      const dep=(item.departure_at||'').slice(0,10),ret=(item.return_at||'').slice(0,10),outTime=(item.departure_at||'').slice(11,16),backTime=(item.return_at||'').slice(11,16);
+      const duration=item.duration_to||item.duration,backDuration=item.duration_back,airline=airlineLabel(item);
+      const isSingle=adults===1&&children===0&&infants===0&&item.link_type==='cached_offer';
+      const targetUrl=isSingle?(item.partner_url||item.ticket_url||''):'';
+      const transferText=item.transfers===0?'без пересадок':item.transfers!=null?item.transfers+' пересад.':'пересадки не указаны';
+      const returnTransferText=item.return_transfers===0?'без пересадок':item.return_transfers!=null?item.return_transfers+' пересад.':'пересадки не указаны';
+      const displayedPrice=(priceOf(item)*Math.max(1,adults)).toLocaleString('ru-RU');
+      return `<div class="card flight-recommendation"><div class="row" style="align-items:flex-start"><div class="grow"><span class="muted" style="font-weight:700">${label}</span><h3 style="margin:5px 0">${escapeHTML(item.origin||fi)} → ${escapeHTML(item.destination||ti)}</h3><div class="muted">${escapeHTML(airline)}${item.flight_number?' · рейс '+escapeHTML(item.flight_number):''}</div></div><b style="white-space:nowrap;font-size:19px">${displayedPrice} ₽</b></div><p class="muted" style="margin:8px 0">${escapeHTML(description)}</p><div class="flight-recommendation-details"><div class="muted">Туда: ${dateLabel(dep)}${outTime?' · '+outTime:''}${duration?' · '+Math.round(duration/60)+' ч':''}</div>${ret?`<div class="muted">Обратно: ${dateLabel(ret)}${backTime?' · '+backTime:''}${backDuration?' · '+Math.round(backDuration/60)+' ч':''}</div>`:''}<div class="muted">${transferText}${ret?' · обратно: '+returnTransferText:''}</div></div><p class="muted" style="margin:9px 0 0">${priceNote} ${isSingle?'Откроется выбранное предложение Aviasales.':'Откроется поиск Aviasales с датами и составом группы; выбранная карточка тарифа может отличаться.'}</p><button class="btn flight-choice-btn" style="width:100%;margin-top:10px" data-origin="${escapeHTML(item.origin||fi)}" data-destination="${escapeHTML(item.destination||ti)}" data-departure="${escapeHTML(dep)}" data-return="${escapeHTML(ret)}" data-pax="${totalPeople}" data-adults="${adults}" data-children="${children}" data-infants="${infants}" data-price="${priceOf(item)}" data-airline="${escapeHTML(airline)}" data-url="${escapeHTML(targetUrl)}" data-affiliate="${item.is_affiliate_link?'true':'false'}">Выбрать билет →</button></div>`;
+    };
+    box.innerHTML='<h3>Подходящие варианты · Aviasales</h3>'+choices.map(renderChoice).join('')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
+
  }catch(e){box.innerHTML='<div class="card"><b>Не удалось загрузить цены</b><p class="muted">'+escapeHTML(e.message)+'</p><button class="btn" onclick="openProviderFlightSearch(\''+fi+'\',\''+ti+'\',\''+d+'\',\''+r+'\','+adults+','+children+','+infants+')">Перейти к поиску Aviasales →</button></div>'}
 }
 function openProviderFlightSearch(fi,ti,d,r,adults,children=0,infants=0,preferredUrl=''){
