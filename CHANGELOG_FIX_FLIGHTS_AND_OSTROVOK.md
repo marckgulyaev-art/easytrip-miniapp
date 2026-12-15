@@ -6,3 +6,5 @@
 - Added city-specific Ostrovok search URLs with selected check-in/check-out dates and guest count.
 - Added Backend endpoint that converts the city-specific Ostrovok URL into a Travelpayouts partner deep link when token, marker, TRS and Ostrovok program access are configured.
 - If deep-link conversion is unavailable, the endpoint marks the URL as non-affiliate rather than fabricating a partner link.
+
+- Replaced the generic “Другой вариант” flight-card title with “Найденный рейс N”.
