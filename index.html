@@ -196,7 +196,7 @@ body{padding-bottom:calc(156px + env(safe-area-inset-bottom)) !important}
   background: #fff;
 }
 </style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
-<section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><h2>🌴 Пакетные туры</h2><p class="muted">Готовые туры от партнёров EasyTrip</p><button class="btn" onclick="openPackageTours()">Подобрать тур →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><h2>🎯 Задание недели</h2><div class="row"><div style="font-size:28px">🧭</div><div class="grow"><b>Изучи 3 новых направления</b><div class="muted">Прогресс: <span id="missionLabel">0/3</span></div></div><span class="pill">+100 Coins</span></div><div class="progress"><div id="missionBar" style="width:0%"></div></div><button class="btn secondary" onclick="missionProgress()">Отметить изучение</button></div></section>
+<section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><h2>🎯 Задание недели</h2><div class="row"><div style="font-size:28px">🧭</div><div class="grow"><b>Изучи 3 новых направления</b><div class="muted">Прогресс: <span id="missionLabel">0/3</span></div></div><span class="pill">+100 Coins</span></div><div class="progress"><div id="missionBar" style="width:0%"></div></div><button class="btn secondary" onclick="missionProgress()">Отметить изучение</button></div></section>
 <section id="passport" class="screen"><h1>Мой паспорт 🌍</h1><p class="sub">Коллекционируй штампы и отмечай путешествия</p><div class="hero" style="background:linear-gradient(135deg,#092342,#164f94);min-height:145px"><h1 style="color:#f6d77b">EasyTrip Passport</h1><p>Паспорт путешественника</p><small>Твоя коллекция открытий</small></div><div class="card"><div class="stats"><div class="stat"><b id="passCountries">6</b><span>Стран</span></div><div class="stat"><b id="passTrips">3</b><span>Поездки</span></div><div class="stat"><b id="passStamps">8</b><span>Штампов</span></div></div></div><div class="card" id="passportLevelCard"><div class="row"><div class="badge" id="passportLevelIcon">🧳</div><div class="grow"><b id="passportLevelName">Новичок · Уровень 1</b><div class="muted" id="passportXpLabel">0 XP</div></div><span class="pill" id="passportNextLevel">Следующая цель: 500 XP</span></div><div class="progress" style="margin-top:12px"><div id="passportXpBar" style="width:0%"></div></div><p class="muted" id="passportLevelHint" style="margin:8px 0 0">Набирай XP за открытия и достижения.</p></div><div class="tabs"><button class="tab active" data-tab="stamps">Штампы</button><button class="tab" data-tab="countries">Страны</button><button class="tab" data-tab="map">Карта</button></div><div id="passportContent"></div></section>
 <section id="trips" class="screen"><h1>Мои поездки 🧳</h1><p class="sub">Сохранённые планы и история путешествий</p><div id="chosenTrips"></div><div id="savedCollections"></div></section>
 <section id="favorites" class="screen"><h1>Избранное ❤️</h1><p class="sub">Места, куда хочется отправиться</p><button class="btn" onclick="addFavorite()">＋ Добавить направление</button><div id="favoritesList" style="margin-top:12px"></div></section>
@@ -608,7 +608,7 @@ function renderRecommendations(){
  if(!recs.length){h+='<div class="card">Не нашлось вариантов по всем выбранным ограничениям. Попробуй разрешить поездки с визой, изменить тип отдыха или отключить фильтр питомца.</div>'}
  else{
   h+=recs.map(r=>{const c=r.c,city=(c.destinations&&c.destinations[restCategory()||c.rest_types[0]]&&c.destinations[restCategory()||c.rest_types[0]].city)||c.country;const groupMin=r.bmin*people,groupMax=r.bmax*people;
-   return `<div class="card"><div class="row"><div style="font-size:32px">${c.emoji||'🌍'}</div><div class="grow"><h2 style="margin:0">${escapeHTML(c.country)}</h2><div class="muted">${escapeHTML(city)} · ${c.continent||''}</div></div><span class="pill">${r.score}% совпадение</span></div><p><b>Почему рекомендуем</b></p><ul style="padding-left:20px;margin:6px 0 10px">${(r.why.length?r.why:['есть базовое соответствие анкете']).map(x=>`<li>${escapeHTML(x)}</li>`).join('')}</ul>${r.cautions.length?`<p class="muted" style="margin:6px 0"><b>Учти:</b> ${escapeHTML(r.cautions.join('; '))}</p>`:''}<div class="card" style="background:var(--soft);margin-top:10px"><b>Стоимость поездки</b><p class="muted" style="margin:6px 0 0">Пока не рассчитана. EasyTrip не показывает приблизительные цены вместо реальных предложений. Перелёт проверяется отдельно по выбранным датам, отель — после подключения источника бронирования.</p></div><button class="btn secondary" style="width:100%;margin-top:10px" onclick="renderDestinationDetails('${escapeHTML(c.country)}')">🌍 Подробнее о направлении</button><div class="row" style="margin-top:10px"><button class="btn secondary" onclick="recommendFavorite('${escapeHTML(c.country)}','${escapeHTML(city)}','${c.emoji||'❤️'}')">❤️ Сохранить</button><button class="btn" onclick="openFlightSearch('${escapeHTML(city)}')">✈️ Билеты</button></div><button class="btn secondary" style="margin-top:8px" onclick="openHotelSearch('${escapeHTML(city)}')">🏨 Отели</button></div>`;
+   return `<div class="card"><div class="row"><div style="font-size:32px">${c.emoji||'🌍'}</div><div class="grow"><h2 style="margin:0">${escapeHTML(c.country)}</h2><div class="muted">${escapeHTML(city)} · ${c.continent||''}</div></div><span class="pill">${r.score}% совпадение</span></div><p><b>Почему рекомендуем</b></p><ul style="padding-left:20px;margin:6px 0 10px">${(r.why.length?r.why:['есть базовое соответствие анкете']).map(x=>`<li>${escapeHTML(x)}</li>`).join('')}</ul>${r.cautions.length?`<p class="muted" style="margin:6px 0"><b>Учти:</b> ${escapeHTML(r.cautions.join('; '))}</p>`:''}<div class="card" style="background:var(--soft);margin-top:10px"><b>Стоимость поездки</b><p class="muted" style="margin:6px 0 0">Пока не рассчитана. EasyTrip не показывает приблизительные цены вместо реальных предложений. Перелёт проверяется отдельно по выбранным датам, отель — после подключения источника бронирования.</p></div><button class="btn secondary" style="width:100%;margin-top:10px" onclick="renderDestinationDetails('${escapeHTML(c.country)}')">🌍 Подробнее о направлении</button><div class="row" style="margin-top:10px"><button class="btn secondary" onclick="recommendFavorite('${escapeHTML(c.country)}','${escapeHTML(city)}','${c.emoji||'❤️'}')">❤️ Сохранить</button><button class="btn" onclick="openFlightSearch('${escapeHTML(city)}')">✈️ Билеты</button></div><button class="btn secondary" style="margin-top:8px" onclick="openHotelSearch('${escapeHTML(city)}')">🏨 Отели</button><div class="card" style="margin-top:10px;background:var(--soft)"><b>🌴 Пакетные туры в ${escapeHTML(city)}</b><p class="muted" style="margin:6px 0 9px">Проверь готовые туры на выбранное направление.</p><button class="btn" style="width:100%" onclick="openPackageTours('${escapeHTML(city)}','${escapeHTML(c.country)}')">Level.Travel — туры в ${escapeHTML(city)} →</button><button class="btn secondary" style="width:100%;margin-top:7px" onclick="openPackageTours('${escapeHTML(city)}','${escapeHTML(c.country)}','travelata')">Travelata — туры в ${escapeHTML(city)} →</button></div></div>`;
   }).join('');
  }
  if(recs.length)h+='<button class="btn goldbtn" onclick="saveRecommendationCollection()" style="margin:8px 0 14px">💾 Сохранить всю подборку в Мои поездки</button>';
@@ -649,7 +649,7 @@ function openFlightSearch(city){
 function openFlightSearchForm(city){
  const from=(W.origin||'').trim();
  document.getElementById('modalTitle').textContent='✈️ Поиск билетов';
- document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Откуда</label><input id="flightFrom" value="${escapeHTML(from)}"></div><div class="searchfield"><label>Куда</label><input id="flightTo" value="${escapeHTML(city)}"></div><div class="searchrow"><div class="searchfield"><label>Туда</label><input id="flightDate" type="date" value="${W.startDate||''}"></div><div class="searchfield"><label>Обратно</label><input id="flightReturn" type="date" value="${W.endDate||''}"></div></div><div class="searchrow"><div class="searchfield"><label>Взрослые</label><select id="flightAdults">${Array.from({length:9},(_,i)=>i+1).map(n=>`<option value="${n}" ${passengerGroup().adults===n?'selected':''}>${n}</option>`).join('')}</select></div><div class="searchfield"><label>Дети (2–11)</label><select id="flightChildren">${Array.from({length:7},(_,i)=>i).map(n=>`<option value="${n}" ${passengerGroup().children===n?'selected':''}>${n}</option>`).join('')}</select></div><div class="searchfield"><label>Младенцы (до 2)</label><select id="flightInfants">${Array.from({length:7},(_,i)=>i).map(n=>`<option value="${n}" ${passengerGroup().infants===n?'selected':''}>${n}</option>`).join('')}</select></div></div><button class="btn" onclick="submitFlightSearch()">Найти билеты →</button><div class="card" style="margin-top:12px"><b>Другие варианты поиска</b><p class="muted">Можно сравнить предложения у партнёров EasyTrip.</p><button class="btn secondary" onclick="openPartnerFlightSearch()">Tutu.ru — найти билеты</button></div><div id="flightResults" style="margin-top:12px"></div></div>`;
+ document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Откуда</label><input id="flightFrom" value="${escapeHTML(from)}"></div><div class="searchfield"><label>Куда</label><input id="flightTo" value="${escapeHTML(city)}"></div><div class="searchrow"><div class="searchfield"><label>Туда</label><input id="flightDate" type="date" value="${W.startDate||''}"></div><div class="searchfield"><label>Обратно</label><input id="flightReturn" type="date" value="${W.endDate||''}"></div></div><div class="searchrow"><div class="searchfield"><label>Взрослые</label><select id="flightAdults">${Array.from({length:9},(_,i)=>i+1).map(n=>`<option value="${n}" ${passengerGroup().adults===n?'selected':''}>${n}</option>`).join('')}</select></div><div class="searchfield"><label>Дети (2–11)</label><select id="flightChildren">${Array.from({length:7},(_,i)=>i).map(n=>`<option value="${n}" ${passengerGroup().children===n?'selected':''}>${n}</option>`).join('')}</select></div><div class="searchfield"><label>Младенцы (до 2)</label><select id="flightInfants">${Array.from({length:7},(_,i)=>i).map(n=>`<option value="${n}" ${passengerGroup().infants===n?'selected':''}>${n}</option>`).join('')}</select></div></div><button class="btn" onclick="submitFlightSearch()">Найти билеты →</button><div class="card" style="margin-top:12px"><b>Другие варианты поиска</b><p class="muted">Можно сравнить предложения у партнёров EasyTrip.</p><button class="btn secondary" onclick="submitTutuSearch()">Tutu.ru — найти билеты по этим параметрам</button></div><div id="flightResults" style="margin-top:12px"></div></div>`;
  document.getElementById('modal').classList.add('show');
 }
 function cityIata(city){
@@ -755,23 +755,96 @@ function openProviderFlightSearch(fi,ti,d,r,adults,children=0,infants=0,preferre
 let selectedPackageFlight=null;
 
 const EASYTRIP_PARTNERS={
- flights:{tutu:'https://tutu.tp.st/BBWJtXNZ?erid=2VtzqwMiVCL'},
- hotels:{ostrovok:'https://ostrovok.tp.st/Xuj4QL8d?erid=2Vtzqwe2MJ8',yandex:'https://yandex.tp.st/2W4xNeEo?erid=2VtzqwUfNW3'},
- tours:{level:'https://level.tp.st/ZKpd8HXn?erid=2VtzqwFnY4x',travelata:'https://travelata.tp.st/BQX6uToD?erid=2VtzqwBLaDv'}
+ flights:{tutu:'https://avia.tutu.ru/'},
+ hotels:{ostrovok:'https://ostrovok.tp.st/Xuj4QL8d?erid=2Vtzqwe2MJ8',yandex:'https://travel.yandex.ru/hotels/'},
+ tours:{level:'https://level.travel/',travelata:'https://travelata.tp.st/BQX6uToD?erid=2VtzqwBLaDv'}
 };
-function openPartnerFlightSearch(){
- const from=document.getElementById('flightFrom')?.value||W.origin||'';
- const to=document.getElementById('flightTo')?.value||'';
- openExternalSearch(EASYTRIP_PARTNERS.flights.tutu);
+function partnerSearchUrl(base,params){
+ const u=new URL(base);
+ Object.entries(params||{}).forEach(([k,v])=>{if(v!==undefined&&v!==null&&String(v)!=='')u.searchParams.set(k,String(v))});
+ return u.toString();
 }
-function openPartnerHotelSearch(){
- openExternalSearch(EASYTRIP_PARTNERS.hotels.yandex);
+async function openTrackedPartner(provider,destinationUrl,subId){
+ try{
+   const result=await api('/api/partner/deeplink','POST',{provider,destination_url:destinationUrl,sub_id:subId||('easytrip_'+provider)});
+   if(result.partner_url&&result.is_affiliate)return openExternalSearch(result.partner_url);
+   toast('Переход откроется без подтверждённой партнёрской метки');
+   return openExternalSearch(destinationUrl);
+ }catch(e){
+   console.warn('Partner deeplink unavailable',provider,e);
+   toast('Не удалось подготовить партнёрскую ссылку. Открываю сайт поставщика.');
+   return openExternalSearch(destinationUrl);
+ }
 }
-function openPackageTours(){
- document.getElementById('modalTitle').textContent='🌴 Пакетные туры';
- document.getElementById('modalText').innerHTML=`<div class="searchisland"><p class="muted">Выбери партнёра, чтобы перейти к поиску готового тура. Сейчас это партнёрские переходы; поиск и цены внутри EasyTrip появятся после получения API.</p><button class="btn" onclick="openExternalSearch(EASYTRIP_PARTNERS.tours.level)">Level.Travel — подобрать тур →</button><button class="btn secondary" style="margin-top:8px" onclick="openExternalSearch(EASYTRIP_PARTNERS.tours.travelata)">Travelata — подобрать тур →</button></div>`;
+function submitTutuSearch(){
+ const from=document.getElementById('flightFrom')?.value?.trim()||W.origin||'';
+ const to=document.getElementById('flightTo')?.value?.trim()||'';
+ const departure=document.getElementById('flightDate')?.value||W.startDate||'';
+ const ret=document.getElementById('flightReturn')?.value||W.endDate||'';
+ const adults=Number(document.getElementById('flightAdults')?.value||passengerGroup().adults||1);
+ const children=Number(document.getElementById('flightChildren')?.value||passengerGroup().children||0);
+ const infants=Number(document.getElementById('flightInfants')?.value||passengerGroup().infants||0);
+ if(!from||!to||!departure){toast('Для поиска на Tutu укажи города и дату вылета');return}
+ if(ret&&ret<=departure){toast('Дата возвращения должна быть позже даты вылета');return}
+ // These fields mirror the EasyTrip request. Tutu's public affiliate docs describe a configurable
+ // search widget, but do not publish a stable public deep-link query schema for its website.
+ const url=partnerSearchUrl(EASYTRIP_PARTNERS.flights.tutu,{from,to,departure,return:ret,adults,children,infants});
+ toast('Передаём параметры поиска Tutu');
+ return openTrackedPartner('tutu',url,'easytrip_tutu_'+citySlug(to));
+}
+function citySlug(v){return String(v||'').toLocaleLowerCase('ru').replace(/[^a-zа-я0-9]+/gi,'_').replace(/^_|_$/g,'')}
+function levelCountryCode(country){
+ const map={'Турция':'TR','Египет':'EG','ОАЭ':'AE','Таиланд':'TH','Греция':'GR','Испания':'ES','Италия':'IT','Россия':'RU','Грузия':'GE','Армения':'AM','Азербайджан':'AZ','Узбекистан':'UZ','Индия':'IN','Вьетнам':'VN','Индонезия':'ID','Шри-Ланка':'LK','Мальдивы':'MV','Кипр':'CY','Черногория':'ME','Марокко':'MA','Тунис':'TN','Китай':'CN','Франция':'FR','Португалия':'PT','Болгария':'BG','Сербия':'RS','Казахстан':'KZ'};
+ return map[String(country||'').trim()]||'';
+}
+function levelRegionSlug(city,country){
+ const aliases={
+  'анталья':'Antalya','кемер':'Kemer','аланья':'Alanya','белек':'Belek','сиде':'Side','стамбул':'Istanbul','бодрум':'Bodrum','мармарис':'Marmaris','фетхие':'Fethiye','дубай':'Dubai','шарджа':'Sharjah','абу-даби':'Abu-Dhabi','хургада':'Hurghada','шарм-эль-шейх':'Sharm-El-Sheikh','пхукет':'Phuket','паттайя':'Pattaya','самуи':'Samui','ниа':'Nha-Trang','нячанг':'Nha-Trang','тбилиси':'Tbilisi','батуми':'Batumi','ереван':'Yerevan','сочи':'Sochi','калининград':'Kaliningrad','кипр':'Any'};
+ const key=String(city||'').trim().toLocaleLowerCase('ru');
+ if(aliases[key])return aliases[key];
+ return 'Any';
+}
+function levelDepartureHost(origin){
+ const key=String(origin||'').trim().toLocaleLowerCase('ru');
+ const aliases={'москва':'level.travel','санкт-петербург':'spb.level.travel','петербург':'spb.level.travel','екатеринбург':'ekb.level.travel','новосибирск':'novosibirsk.level.travel','казань':'kazan.level.travel','самара':'samara.level.travel','ростов-на-дону':'rostov-on-don.level.travel','краснодар':'krasnodar.level.travel','уфа':'ufa.level.travel','челябинск':'chelyabinsk.level.travel','минеральные воды':'mineralnye-vody.level.travel'};
+ return aliases[key]||'level.travel';
+}
+function buildLevelTourUrl(city,country,origin,departure,party){
+ const code=levelCountryCode(country); if(!code)return null;
+ const region=levelRegionSlug(city,country);
+ const host=levelDepartureHost(origin);
+ const adults=Math.max(1,Math.min(4,Number(party.adults)||2));
+ const children=Math.max(0,Math.min(3,Number(party.children)||0));
+ // Level.Travel does not allow combining month/year and party composition in one quick link.
+ // Prefer exact party composition; month is used only for the default two-adult party.
+ let path=`/landing/search/${code}/${region}`;
+ if(children>0){
+   const ages=Array.isArray(W.childrenAges)?W.childrenAges.slice(0,children):[];
+   if(ages.length===children && ages.every(a=>Number.isInteger(Number(a))&&Number(a)>=0&&Number(a)<=16))path+=`/${adults}/adults/${children}(${ages.map(Number).join(',')})/kids`;
+   else path+=`/${adults}/adults`;
+ }else if(adults!==2){path+=`/${adults}/adults`}
+ else if(departure){const d=new Date(`${departure}T12:00:00`);path+=`/${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`}
+ return `https://${host}${path}`;
+}
+function openPackageTours(city,country,provider){
+ const destination=String(city||country||'').trim();
+ if(!destination){toast('Не удалось определить направление');return}
+ const party=passengerGroup();
+ const origin=String(W.origin||'Москва');
+ const departure=String(W.startDate||'');
+ const ret=String(W.endDate||'');
+ const levelUrl=buildLevelTourUrl(destination,country,origin,departure,party);
+ const travelataUrl=EASYTRIP_PARTNERS.tours.travelata;
+ const partyText=`${party.adults} взр.${party.children?`, ${party.children} дет.`:''}`;
+ const summary=`Направление: ${destination}\nГород вылета: ${origin}\nДата вылета: ${departure||'не указана'}\nДата возвращения: ${ret||'не указана'}\nТуристы: ${partyText}`;
+ const levelNote=levelUrl?`Level.Travel поддерживает город вылета, направление и состав туристов. Точный день вылета/диапазон дат в быстрой ссылке не поддерживается; для стандартного состава из двух взрослых можно передать месяц.`:'Для этого направления не найден код страны Level.Travel. Можно открыть общий поиск и выбрать направление вручную.';
+ document.getElementById('modalTitle').textContent='🌴 Туры в '+destination;
+ document.getElementById('modalText').innerHTML=`<div class="searchisland"><p class="muted">Направление: <b>${escapeHTML(destination)}</b><br>Вылет: ${escapeHTML(origin)}<br>Даты: ${escapeHTML(departure||'не указана')} — ${escapeHTML(ret||'не указана')}<br>Туристы: ${escapeHTML(partyText)}</p><p class="muted">${escapeHTML(levelNote)}</p><button class="btn" style="width:100%" ${levelUrl?'':'disabled'} onclick="openTrackedPartner('level',${JSON.stringify(levelUrl||'https://level.travel/')},'easytrip_level_${citySlug(destination)}')">Level.Travel — туры в ${escapeHTML(destination)} →</button><p class="muted" style="margin:10px 0 6px">Travelata: партнёрская ссылка откроет сайт. Если параметры не подставятся автоматически, их можно скопировать отсюда.</p><button class="btn secondary" style="width:100%" onclick="GenUICopyTourSearch()">Скопировать параметры поездки</button><button class="btn secondary" style="width:100%;margin-top:7px" onclick="openExternalSearch(${JSON.stringify(travelataUrl)})">Travelata — подобрать тур →</button></div>`;
+ window.__easytripTourSummary=summary;
  document.getElementById('modal').classList.add('show');
 }
+function GenUICopyTourSearch(){const t=window.__easytripTourSummary||'';if(navigator.clipboard?.writeText){navigator.clipboard.writeText(t).then(()=>toast('Параметры скопированы')).catch(()=>toast('Не удалось скопировать параметры'))}else toast('Скопируй параметры вручную из карточки')}
+
 function openHotelSearch(city){selectedPackageFlight=null;openHotelSearchForm(city);return true}
 function openPackageHotelSearch(fi,ti,d,r,p,price,airline){
  selectedPackageFlight={origin:fi,destination:ti,departure:d,returnDate:r,pax:p,price,airline,isPriceEstimate:true};
@@ -780,23 +853,33 @@ function openPackageHotelSearch(fi,ti,d,r,p,price,airline){
 function openHotelSearchForm(city){
  const target=String(city||'').trim();
  const ci=W.flexible?'':(W.startDate||''),co=W.flexible?'':(W.endDate||'');
+ const pg=passengerGroup();
  document.getElementById('modalTitle').textContent=selectedPackageFlight?'🏨 Подбор отеля к перелёту':'🏨 Поиск отелей';
- document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Город / направление</label><input id="hotelCity" value="${escapeHTML(target)}"></div><div class="searchrow"><div class="searchfield"><label>Заезд</label><input id="hotelIn" type="date" value="${ci}"></div><div class="searchfield"><label>Выезд</label><input id="hotelOut" type="date" value="${co}"></div></div><div class="searchfield"><label>Взрослые</label><select id="hotelGuests">${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}" ${passengerGroup().adults===n?'selected':''}>${n} ${n===1?'гость':n<5?'гостя':'гостей'}</option>`).join('')}</select></div><button class="btn" onclick="submitHotelSearch()">Островок — найти отель →</button><button class="btn secondary" style="margin-top:8px" onclick="openPartnerHotelSearch()">Яндекс Путешествия — найти отель</button><p class="muted" style="margin-top:10px">Поставщики открываются по партнёрским ссылкам. Даты и состав гостей могут потребовать повторного ввода на сайте поставщика.</p></div>`;
+ document.getElementById('modalText').innerHTML=`<div class="searchisland"><div class="searchfield"><label>Город / направление</label><input id="hotelCity" value="${escapeHTML(target)}"></div><div class="searchrow"><div class="searchfield"><label>Заезд</label><input id="hotelIn" type="date" value="${ci}"></div><div class="searchfield"><label>Выезд</label><input id="hotelOut" type="date" value="${co}"></div></div><div class="searchrow"><div class="searchfield"><label>Взрослые</label><select id="hotelAdults">${Array.from({length:10},(_,i)=>i+1).map(n=>`<option value="${n}" ${pg.adults===n?'selected':''}>${n}</option>`).join('')}</select></div><div class="searchfield"><label>Дети</label><select id="hotelChildren">${Array.from({length:5},(_,i)=>i).map(n=>`<option value="${n}" ${pg.children===n?'selected':''}>${n}</option>`).join('')}</select></div></div><p class="muted">Одинаковые параметры поиска будут использованы для обоих поставщиков.</p><button class="btn" style="width:100%" onclick="submitHotelSearch('ostrovok')">Островок — найти отель →</button><button class="btn" style="width:100%;margin-top:8px" onclick="submitHotelSearch('yandex')">Яндекс Путешествия — найти отель →</button><p class="muted" style="margin-top:10px">Даты проживания и число гостей указаны отдельно от дат перелёта.</p></div>`;
  document.getElementById('modal').classList.add('show');
 }
-async function submitHotelSearch(){
- const city=document.getElementById('hotelCity').value.trim(),ci=document.getElementById('hotelIn').value,co=document.getElementById('hotelOut').value,adults=Math.max(1,Math.min(9,passengerGroup().adults||1)),children=Math.max(0,Math.min(6,passengerGroup().children||0)),infants=Math.max(0,Math.min(6,passengerGroup().infants||0)),guests=adults+children+infants;
+async function submitHotelSearch(provider='ostrovok'){
+ const city=document.getElementById('hotelCity').value.trim(),ci=document.getElementById('hotelIn').value,co=document.getElementById('hotelOut').value;
+ const adults=Math.max(1,Math.min(10,Number(document.getElementById('hotelAdults')?.value||passengerGroup().adults||1)));
+ const children=Math.max(0,Math.min(4,Number(document.getElementById('hotelChildren')?.value||passengerGroup().children||0)));
+ const guests=adults+children;
  if(!city){toast('Укажи город');return}if(!ci||!co){toast('Укажи даты заезда и выезда');return}if(co<=ci){toast('Дата выезда должна быть позже даты заезда');return}
+ if(provider==='yandex'){
+   // Yandex documents the search data model for its partner API, but does not document a public
+   // affiliate deep-link query schema. Pass the same search tuple as query hints; validate in live QA.
+   const url=partnerSearchUrl(EASYTRIP_PARTNERS.hotels.yandex,{destination:city,checkin_date:ci,checkout_date:co,adults,children});
+   return openTrackedPartner('yandex',url,'easytrip_yandex_'+citySlug(city));
+ }
  const target=ostrovokCitySearchUrl(city,ci,co,guests);
- const button=document.querySelector('#modalText button[onclick="submitHotelSearch()"]');if(button){button.disabled=true;button.textContent='Готовим ссылку…'}
+ const button=document.querySelector("#modalText button");
+ if(button){button.disabled=true;button.textContent='Готовим ссылку…'}
  try{
-   const result=await api('/api/ostrovok/deeplink','POST',{destination_url:target,city,checkin:ci,checkout:co,guests,sub_id:'easytrip_ostrovok_'+city.toLocaleLowerCase('ru').replace(/[^a-zа-я0-9]+/gi,'_')});
+   const result=await api('/api/ostrovok/deeplink','POST',{destination_url:target,city,checkin:ci,checkout:co,guests,sub_id:'easytrip_ostrovok_'+citySlug(city)});
    const url=result.partner_url||result.destination_url||target;
-   if(!result.is_affiliate)toast('Открываю страницу города. Партнёрская ссылка пока не создана — проверь Travelpayouts TRS/доступ к Островку.');
-   else toast('Открываю подбор отелей в '+city);
+   if(!result.is_affiliate)toast('Открываю поиск Островка без подтверждённой партнёрской метки');
    return openExternalSearch(url);
- }catch(e){toast('Не удалось создать партнёрскую ссылку: '+e.message);return false}
- finally{if(button){button.disabled=false;button.textContent='Открыть Островок →'}}
+ }catch(e){toast('Не удалось создать ссылку Островка: '+e.message);return false}
+ finally{if(button){button.disabled=false;button.textContent='Островок — найти отель →'}}
 }
 function ostrovokCitySearchUrl(city,checkin,checkout,guests){
  const raw=String(city||'').trim().split(',')[0].trim();
