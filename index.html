@@ -679,13 +679,11 @@ async function submitFlightSearch(){
  const box=document.getElementById('flightResults');
  if(!box.dataset.choiceHandler){
    box.addEventListener('click',function(ev){
-     const btn=ev.target.closest('.flight-choice-btn,.flight-group-aviasales-btn,.flight-tutu-btn');
+     const btn=ev.target.closest('.flight-choice-btn,.flight-tutu-btn');
      if(!btn)return;
      ev.preventDefault();ev.stopPropagation();
      const adults=Number(btn.dataset.adults)||1,children=Number(btn.dataset.children)||0,infants=Number(btn.dataset.infants)||0;
-     if(btn.classList.contains('flight-group-aviasales-btn')){
-       openProviderFlightSearch(btn.dataset.origin,btn.dataset.destination,btn.dataset.departure,btn.dataset.return,adults,children,infants);
-     }else if(btn.classList.contains('flight-tutu-btn')){
+     if(btn.classList.contains('flight-tutu-btn')){
        submitTutuSearch(btn.dataset.origin,btn.dataset.destination,btn.dataset.departure,btn.dataset.return,adults,children,infants);
      }else{
        const offerUrl=btn.dataset.url||'';
@@ -737,7 +735,7 @@ async function submitFlightSearch(){
       const transferText=item.transfers===0?'без пересадок':item.transfers!=null?item.transfers+' пересад.':'пересадки не указаны';
       const returnTransferText=item.return_transfers===0?'без пересадок':item.return_transfers!=null?item.return_transfers+' пересад.':'пересадки не указаны';
       const displayedPrice=(priceOf(item)*Math.max(1,adults)).toLocaleString('ru-RU');
-      return `<div class="card flight-recommendation"><div class="row" style="align-items:flex-start"><div class="grow">${label?`<span class="muted" style="font-weight:700">${escapeHTML(label)}</span>`:``}<h3 style="margin:${label?'5px 0':'0'}">${escapeHTML(item.origin||fi)} → ${escapeHTML(item.destination||ti)}</h3><div class="muted">${escapeHTML(airline)}${item.flight_number?' · рейс '+escapeHTML(item.flight_number):''}</div></div><b style="white-space:nowrap;font-size:19px">${displayedPrice} ₽</b></div>${description?`<p class="muted" style="margin:8px 0">${escapeHTML(description)}</p>`:``}<div class="flight-recommendation-details"><div class="muted">Туда: ${dateLabel(dep)}${outTime?' · '+outTime:''}${duration?' · '+Math.round(duration/60)+' ч':''}</div>${ret?`<div class="muted">Обратно: ${dateLabel(ret)}${backTime?' · '+backTime:''}${backDuration?' · '+Math.round(backDuration/60)+' ч':''}</div>`:''}<div class="muted">${transferText}${ret?' · обратно: '+returnTransferText:''}</div></div><p class="muted" style="margin:9px 0 0">${priceNote} ${isSingle?'Откроется выбранное предложение Aviasales.':(targetUrl?'Откроется именно выбранное предложение; Aviasales может пересчитать цену и наличие для всей группы.':'Откроется поиск Aviasales с датами и составом группы.')}</p><button class="btn flight-choice-btn" style="width:100%;margin-top:10px" data-origin="${escapeHTML(item.origin||fi)}" data-destination="${escapeHTML(item.destination||ti)}" data-departure="${escapeHTML(dep)}" data-return="${escapeHTML(ret)}" data-pax="${totalPeople}" data-adults="${adults}" data-children="${children}" data-infants="${infants}" data-price="${priceOf(item)}" data-airline="${escapeHTML(airline)}" data-url="${escapeHTML(targetUrl)}" data-group-url="${escapeHTML(groupSearchUrl)}" data-flight="${escapeHTML(item.flight_number||'')}" data-affiliate="${item.offer_is_affiliate_link||item.is_affiliate_link?'true':'false'}">${!isSingle&&targetUrl?'Билет на 1 человека →':(adults+children+infants>1?'Билет на 1 человека →':'Выбрать билет →')}</button><button class="btn secondary flight-group-aviasales-btn" style="width:100%;margin-top:8px" data-origin="${escapeHTML(item.origin||fi)}" data-destination="${escapeHTML(item.destination||ti)}" data-departure="${escapeHTML(dep)}" data-return="${escapeHTML(ret)}" data-adults="${adults}" data-children="${children}" data-infants="${infants}">Общий поиск Aviasales →</button><button class="btn secondary flight-tutu-btn" style="width:100%;margin-top:8px" data-origin="${escapeHTML(item.origin||fi)}" data-destination="${escapeHTML(item.destination||ti)}" data-departure="${escapeHTML(dep)}" data-return="${escapeHTML(ret)}" data-adults="${adults}" data-children="${children}" data-infants="${infants}">Поиск Tutu.ru →</button></div>`;
+      return `<div class="card flight-recommendation"><div class="row" style="align-items:flex-start"><div class="grow">${label?`<span class="muted" style="font-weight:700">${escapeHTML(label)}</span>`:``}<h3 style="margin:${label?'5px 0':'0'}">${escapeHTML(item.origin||fi)} → ${escapeHTML(item.destination||ti)}</h3><div class="muted">${escapeHTML(airline)}${item.flight_number?' · рейс '+escapeHTML(item.flight_number):''}</div></div><b style="white-space:nowrap;font-size:19px">${displayedPrice} ₽</b></div>${description?`<p class="muted" style="margin:8px 0">${escapeHTML(description)}</p>`:``}<div class="flight-recommendation-details"><div class="muted">Туда: ${dateLabel(dep)}${outTime?' · '+outTime:''}${duration?' · '+Math.round(duration/60)+' ч':''}</div>${ret?`<div class="muted">Обратно: ${dateLabel(ret)}${backTime?' · '+backTime:''}${backDuration?' · '+Math.round(backDuration/60)+' ч':''}</div>`:''}<div class="muted">${transferText}${ret?' · обратно: '+returnTransferText:''}</div></div><p class="muted" style="margin:9px 0 0">${priceNote} ${isSingle?'Откроется выбранное предложение Aviasales.':(targetUrl?'Откроется именно выбранное предложение; Aviasales может пересчитать цену и наличие для всей группы.':'Откроется поиск Aviasales с датами и составом группы.')}</p><button class="btn flight-choice-btn" style="width:100%;margin-top:10px" data-origin="${escapeHTML(item.origin||fi)}" data-destination="${escapeHTML(item.destination||ti)}" data-departure="${escapeHTML(dep)}" data-return="${escapeHTML(ret)}" data-pax="${totalPeople}" data-adults="${adults}" data-children="${children}" data-infants="${infants}" data-price="${priceOf(item)}" data-airline="${escapeHTML(airline)}" data-url="${escapeHTML(targetUrl)}" data-group-url="${escapeHTML(groupSearchUrl)}" data-flight="${escapeHTML(item.flight_number||'')}" data-affiliate="${item.offer_is_affiliate_link||item.is_affiliate_link?'true':'false'}">${!isSingle&&targetUrl?'Билет на 1 человека →':(adults+children+infants>1?'Билет на 1 человека →':'Выбрать билет →')}</button><button class="btn secondary flight-tutu-btn" style="width:100%;margin-top:8px" data-origin="${escapeHTML(item.origin||fi)}" data-destination="${escapeHTML(item.destination||ti)}" data-departure="${escapeHTML(dep)}" data-return="${escapeHTML(ret)}" data-adults="${adults}" data-children="${children}" data-infants="${infants}">Поиск Tutu.ru →</button></div>`;
     };
     box.innerHTML='<h3>Подходящие варианты · Aviasales</h3>'+choices.map(renderChoice).join('')+(unique.length<3?'<p class="muted">В кэше Aviasales найдено '+unique.length+' уникальных вариантов на выбранные даты. Другие билеты не добавляем искусственно.</p>':'')+'<p class="muted">'+escapeHTML(data.notice||'Цены предварительные и могут измениться.')+'</p>';
 
@@ -779,12 +777,31 @@ async function openTrackedPartner(provider,destinationUrl,subId){
  }
 }
 function submitTutuSearch(fi,ti,d,r,adults,children=0,infants=0){
- if(!fi||!ti||!d){toast('Укажи города и дату вылета');return}
- if(r&&r<=d){toast('Дата возвращения должна быть позже даты вылета');return}
- // Tutu affiliate links do not have a publicly documented URL schema for pre-filling
- // flight search fields. Do not append unsupported query parameters that the site ignores.
- toast('Tutu откроет форму поиска. Маршрут, даты и пассажиров нужно будет указать на сайте.');
- return openTrackedPartner('tutu',EASYTRIP_PARTNERS.flights.tutu,'easytrip_tutu_'+citySlug(ti));
+ if(!fi||!ti||!d){toast('Укажи города и дату вылета');return false}
+ if(r&&r<=d){toast('Дата возвращения должна быть позже даты вылета');return false}
+ // Tutu's route URL uses its own numeric city IDs (not IATA codes).
+ // Only use IDs confirmed by a working partner-generated link; never guess them.
+ const tutuCities={
+   'москва':{id:491,slug:'Moskva'},'мск':{id:491,slug:'Moskva'},
+   'баку':{id:136,slug:'Baku'}
+ };
+ const cityKey=v=>String(v||'').split(',')[0].trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
+ const from=tutuCities[cityKey(fi)],to=tutuCities[cityKey(ti)];
+ if(!from||!to){toast('Для этого направления пока нет подтверждённых кодов городов Tutu. Напиши нам — добавим направление.');return false}
+ const formatDate=value=>{const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+m[2]+m[1]:''};
+ const departure=formatDate(d),ret=formatDate(r);
+ if(!departure){toast('Проверь дату вылета');return false}
+ adults=Math.max(1,Math.min(9,Number(adults)||1));
+ children=Math.max(0,Math.min(6,Number(children)||0));
+ infants=Math.max(0,Math.min(6,Number(infants)||0));
+ const travelers=adults+children+infants;
+ if(adults+children>9||infants>adults){toast('Проверь количество пассажиров');return false}
+ const url=new URL(`https://avia.tutu.ru/f/${from.slug}/${to.slug}/`);
+ url.searchParams.set('class','Y');
+ url.searchParams.set('travelers',String(travelers));
+ url.searchParams.set('route[0]',`${from.id}-${departure}-${to.id}`);
+ if(ret)url.searchParams.set('route[1]',`${to.id}-${ret}-${from.id}`);
+ return openTrackedPartner('tutu',url.toString(),'easytrip_tutu_'+citySlug(ti));
 }
 function citySlug(v){return String(v||'').toLocaleLowerCase('ru').replace(/[^a-zа-я0-9]+/gi,'_').replace(/^_|_$/g,'')}
 function levelCountryCode(country){
