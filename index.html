@@ -1017,6 +1017,17 @@ document.addEventListener('click',function(event){
 });
 
 update();let u=tg?.initDataUnsafe?.user;if(u){document.getElementById('userName').textContent=u.first_name||'Travel Club';document.getElementById('profileName').textContent=u.first_name||'Путешественник'}trackPassportAction('app_open');loadProfile();
+// Telegram's support shortcut opens the Mini App directly on the support screen.
+(function openRequestedSection(){
+ try {
+  const params=new URLSearchParams(window.location.search||'');
+  const requested=params.get('startapp')||params.get('section')||tg?.initDataUnsafe?.start_param||'';
+  if(requested==='support'){
+   if(tg?.ready)tg.ready();
+   go('support');
+  }
+ } catch(error) { console.warn('Could not resolve Mini App start section'); }
+})();
 
 
 /* Universal date wheel: wraps every native date input, including dynamically rendered forms. */
