@@ -293,7 +293,37 @@ body,button,input,select,textarea{font-family:var(--font-ui)!important}
 #wizcontent .stats>.stat>b{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:34px!important;margin:0!important;white-space:nowrap!important;font-size:clamp(15px,4vw,20px)!important;line-height:1.15!important;font-variant-numeric:tabular-nums!important}
 #wizcontent .stats>.stat>span{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:42px!important;height:100%!important;margin:0!important;padding:0 2px!important;text-align:center!important;font-size:12px!important;line-height:1.35!important;overflow-wrap:normal!important;word-break:normal!important}
 @media(max-width:360px){#wizcontent .stats{gap:6px!important}#wizcontent .stats>.stat{height:124px!important;min-height:124px!important;padding:10px 3px!important}#wizcontent .stats>.stat>b{font-size:15px!important}#wizcontent .stats>.stat>span{font-size:11px!important}}
-</style></head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
+</style>
+<style id="wishlist-row-layout-v2-6-7">
+/* Wishlist: country on the left, trip action on the right, catalog below. */
+#passportContent .wishlist-row {
+  display:grid !important;
+  grid-template-columns:auto minmax(0,1fr) auto !important;
+  align-items:center !important;
+  justify-content:stretch !important;
+  gap:8px !important;
+  width:100% !important;
+  text-align:left !important;
+}
+#passportContent .wishlist-row > span { justify-self:start !important; }
+#passportContent .wishlist-row > b {
+  justify-self:start !important;
+  text-align:left !important;
+  min-width:0 !important;
+}
+#passportContent .wishlist-row .wishlist-trip-btn {
+  justify-self:end !important;
+  width:auto !important;
+  white-space:nowrap !important;
+}
+#passportContent .wishlist-catalog-btn {
+  display:flex !important;
+  width:100% !important;
+  justify-content:center !important;
+  margin:10px 0 0 !important;
+}
+</style>
+</head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
 <section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><div class="row"><div class="grow"><h2 style="margin-bottom:5px">🎯 Твои задания</h2><p class="muted" style="margin:0">Выполняй ежедневные и недельные цели, получай XP и Travel Coins.</p></div><span class="pill">🪙 Награды</span></div><button class="btn secondary" style="margin-top:12px" onclick="go('quests')">Посмотреть все задания →</button></div></section>
 <section id="passport" class="screen"><h1>Мой паспорт 🌍</h1><p class="sub">Коллекционируй штампы и отмечай путешествия</p><div class="hero" style="background:linear-gradient(135deg,#092342,#164f94);min-height:145px"><h1 style="color:#f6d77b">EasyTrip Passport</h1><p>Паспорт путешественника</p><small>Твоя коллекция открытий</small></div><div class="card"><div class="stats"><div class="stat"><b id="passCountries">6</b><span>Стран</span></div><div class="stat"><b id="passTrips">3</b><span>Поездки</span></div><div class="stat"><b id="passStamps">8</b><span>Штампов</span></div></div></div><div class="card" id="passportLevelCard"><div class="row"><div class="badge" id="passportLevelIcon">🧳</div><div class="grow"><b id="passportLevelName">Новичок · Уровень 1</b><div class="muted" id="passportXpLabel">0 XP</div></div><span class="pill" id="passportNextLevel">Следующая цель: 500 XP</span></div><div class="progress" style="margin-top:12px"><div id="passportXpBar" style="width:0%"></div></div><p class="muted" id="passportLevelHint" style="margin:8px 0 0">Набирай XP за открытия и достижения.</p></div><div class="tabs" id="passportTabs"><button type="button" class="tab active" data-tab="stamps" onclick="renderPassport('stamps')">Штампы</button><button type="button" class="tab" data-tab="countries" onclick="renderPassport('countries')">Страны</button><button type="button" class="tab" data-tab="map" onclick="renderPassport('map')">Карта</button><button type="button" class="tab" data-tab="achievements" onclick="renderPassport('achievements')">Награды</button></div><div id="passportContent"></div></section>
 <section id="trips" class="screen"><h1>Мои поездки 🧳</h1><p class="sub">Здесь хранятся только сохранённые подборки путешествий</p><div id="chosenTrips"></div><div id="savedCollections"></div></section>
@@ -851,7 +881,7 @@ function renderRecommendations(){trackPassportAction('recommendations_view');
  document.getElementById('wizback').textContent='← Анкета';document.getElementById('wizback').onclick=()=>{wi=wizardSteps.length-1;renderWizard()};
  const resultsDirty=localStorage.getItem('easytripWizardDirty')==='1';document.getElementById('wiznext').textContent=resultsDirty?'Обновить подбор':'Изменить ответы';document.getElementById('wiznext').onclick=()=>{if(resultsDirty){localStorage.removeItem('easytripWizardDirty');finishWizard();return}wizardReturnMode='results';localStorage.setItem('easytripWizardReturnMode','results');showWizardSummary()};
  let h='<h1>Твои направления 🌍</h1><p class="sub">Рейтинг показывает, насколько направление совпадает с анкетой. Бюджет — предварительный ориентир на человека за поездку, а не актуальная цена билетов или отеля.</p>';
- h+='<div class="card" style="margin:12px 0"><b>Твои параметры бюджета</b><div class="stats"><div class="stat"><b>'+rub(budgetPerPerson())+'</b><span>лимит на человека</span></div><div class="stat"><b>'+people+'</b><span>человека</span></div><div class="stat"><b>'+rub(budgetPerPerson()*people)+'</b><span>лимит на всех</span></div></div><label for="recommendationSort"><b>Сортировать направления</b></label><select id="recommendationSort" class="field" onchange="setRecommendationSort(this.value)" style="margin-top:8px;width:100%"><option value="match" '+(sortMode==='match'?'selected':'')+'>По соответствию анкете</option><option value="price" '+(sortMode==='price'?'selected':'')+'>По минимальному бюджету</option><option value="rating" '+(sortMode==='rating'?'selected':'')+'>По рейтингу</option><option value="flight" '+(sortMode==='flight'?'selected':'')+'>По длительности перелёта</option></select></div>';
+ h+='<div class="card" style="margin:12px 0"><b>Твои параметры бюджета</b><div class="stats budget-parameter-stats"><div class="stat budget-parameter-stat"><b>'+rub(budgetPerPerson())+'</b><span>лимит на человека</span></div><div class="stat budget-parameter-stat"><b>'+people+'</b><span>человека</span></div><div class="stat budget-parameter-stat"><b>'+rub(budgetPerPerson()*people)+'</b><span>лимит на всех</span></div></div><label for="recommendationSort"><b>Сортировать направления</b></label><select id="recommendationSort" class="field" onchange="setRecommendationSort(this.value)" style="margin-top:8px;width:100%"><option value="match" '+(sortMode==='match'?'selected':'')+'>По соответствию анкете</option><option value="price" '+(sortMode==='price'?'selected':'')+'>По минимальному бюджету</option><option value="rating" '+(sortMode==='rating'?'selected':'')+'>По рейтингу</option><option value="flight" '+(sortMode==='flight'?'selected':'')+'>По длительности перелёта</option></select></div>';
  if(String(W.pets||'').includes('Да'))h+='<div class="card"><b>🐾 Путешествие с питомцем</b><p class="muted">Список стран предварительный и не гарантирует, что конкретный отель или перевозчик примет животное. Перед бронированием проверь правила ввоза, документы и условия размещения.</p></div>';
  if(!recs.length){h+='<div class="card">Не нашлось вариантов по всем выбранным ограничениям. Попробуй разрешить поездки с визой, изменить тип отдыха или отключить фильтр питомца.</div>'}
  else{
@@ -1267,6 +1297,7 @@ body:has(#wizard.wizard.show) .nav{z-index:10!important;pointer-events:none!impo
 </style>
 
 
+<style>
 /* Wishlist compact actions: keep country names readable on narrow phones. */
 #passportContent .wishlist-row {
   display:grid !important;
@@ -1294,3 +1325,60 @@ body:has(#wizard.wizard.show) .nav{z-index:10!important;pointer-events:none!impo
   #passportContent .wishlist-row { gap:6px !important; }
   #passportContent .wishlist-trip-btn { padding:7px 8px !important; font-size:11px !important; }
 }
+</style>
+
+
+<style>
+/* Budget summary: identical typography and alignment across all three cards. */
+.budget-parameter-stats {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:8px !important;
+  align-items:stretch !important;
+}
+.budget-parameter-stats .budget-parameter-stat {
+  min-width:0 !important;
+  min-height:128px !important;
+  padding:12px 6px !important;
+  display:grid !important;
+  grid-template-rows:26px minmax(42px,1fr) !important;
+  align-items:start !important;
+  justify-items:center !important;
+  text-align:center !important;
+}
+.budget-parameter-stats .budget-parameter-stat > b {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:26px !important;
+  margin:0 !important;
+  font-family:'Manrope',sans-serif !important;
+  font-size:clamp(13px,3.7vw,16px) !important;
+  font-weight:800 !important;
+  line-height:1.2 !important;
+  letter-spacing:0 !important;
+  white-space:nowrap !important;
+  font-variant-numeric:tabular-nums !important;
+}
+.budget-parameter-stats .budget-parameter-stat > span {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  min-height:42px !important;
+  margin:0 !important;
+  font-family:'Manrope',sans-serif !important;
+  font-size:12px !important;
+  font-weight:500 !important;
+  line-height:1.35 !important;
+  text-align:center !important;
+}
+@media(max-width:360px) {
+  .budget-parameter-stats { gap:6px !important; }
+  .budget-parameter-stats .budget-parameter-stat { padding:10px 3px !important; }
+  .budget-parameter-stats .budget-parameter-stat > b { font-size:12px !important; }
+  .budget-parameter-stats .budget-parameter-stat > span { font-size:11px !important; }
+}
+</style>
