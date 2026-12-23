@@ -452,7 +452,7 @@ body,button,input,select,textarea{font-family:var(--font-ui)!important}
 </style>
 
 <style id="easytrip-budget-card-layout-v277">
-/* v2.7.7: match all budget cards to the reference: value at the top, label below with the same vertical spacing. */
+/* v2.7.8: synchronize server passport trips and distinguish planned, pending, unverified and verified states. */
 #wizcontent .recommendation-budget-card .budget-parameter-stats > .budget-parameter-stat {
   box-sizing:border-box !important;
   display:flex !important;
@@ -516,7 +516,36 @@ const catalog=[['Первое открытие','🌍','Первое подтв�
 let passportData={trips:[],rewards:[],evidence:[],counts:{countries:0,trips:0,cities:0},stamp_catalog:[]};
 let passportActiveTab='stamps';
 async function loadPassportData(){if(!tg?.initData){renderPassport(passportActiveTab);return}try{const data=await api('/api/passport');passportData={...passportData,...data};syncChosenTripsWithPassport(data.trips||[]);renderPassport(document.querySelector('#passport .tabs button[data-tab].active')?.dataset.tab||passportActiveTab||'stamps');if(document.getElementById('trips')?.classList.contains('active')){renderChosenTrips();renderSavedCollections()}}catch(e){console.warn('Passport sync failed',e);renderPassport(document.querySelector('#passport .tabs button[data-tab].active')?.dataset.tab||'stamps')}}
-function syncChosenTripsWithPassport(serverTrips){const verified=(serverTrips||[]).filter(x=>x.status==='verified');if(!verified.length)return;const items=getChosenTrips();let changed=false;for(const item of items){let match=item.passportTripId?verified.find(x=>String(x.id)===String(item.passportTripId)):null;if(!match){const candidates=verified.filter(x=>passportCountryKey(x.country)===passportCountryKey(item.country)&&(!item.city||!x.city||passportCountryKey(x.city)===passportCountryKey(item.city))&&(!item.startDate||!x.start_date||item.startDate===x.start_date)&&(!item.endDate||!x.end_date||item.endDate===x.end_date));if(candidates.length===1)match=candidates[0]}if(match&&(item.status!=='verified'||item.trip_type!=='history'||!item.verifiedAt)){item.passportTripId=match.id;item.status='verified';item.trip_type='history';item.verifiedAt=match.updated_at||new Date().toISOString();changed=true}}if(changed)localStorage.setItem('easytripChosenTrips',JSON.stringify(items))}
+function syncChosenTripsWithPassport(serverTrips){
+ const server=Array.isArray(serverTrips)?serverTrips:[];
+ const items=getChosenTrips();
+ let changed=false;
+ const key=(v)=>passportCountryKey(v||'');
+ for(const remote of server){
+  if(!remote||remote.id==null)continue;
+  let local=items.find(x=>String(x.passportTripId||'')===String(remote.id));
+  if(!local){
+   const candidates=items.filter(x=>!x.passportTripId&&key(x.country)===key(remote.country)&&(!x.city||!remote.city||key(x.city)===key(remote.city))&&(!x.startDate||!remote.start_date||x.startDate===remote.start_date)&&(!x.endDate||!remote.end_date||x.endDate===remote.end_date));
+   if(candidates.length===1)local=candidates[0];
+  }
+  if(!local){
+   local={id:'passport_'+remote.id,passportTripId:remote.id,country:remote.country,city:remote.city||remote.country,origin:'',startDate:remote.start_date||'',endDate:remote.end_date||'',pax:1,guests:1,createdAt:remote.created_at||new Date().toISOString(),answers:{},fromPassportServer:true};
+   items.push(local);changed=true;
+  }
+  const nextStatus=remote.status||local.status||'unverified';
+  const nextType=remote.trip_type||local.trip_type||'history';
+  if(String(local.passportTripId||'')!==String(remote.id)||local.status!==nextStatus||local.trip_type!==nextType||local.serverEvidenceStatus!==nextStatus){
+   local.passportTripId=remote.id;
+   local.status=nextStatus;
+   local.trip_type=nextType;
+   local.serverEvidenceStatus=nextStatus;
+   if(nextStatus==='verified')local.verifiedAt=remote.updated_at||remote.created_at||new Date().toISOString();
+   changed=true;
+  }
+ }
+ if(changed)localStorage.setItem('easytripChosenTrips',JSON.stringify(items));
+ return items;
+}
 const levels=[['Новичок',0,'🧳'],['Турист',500,'✈️'],['Исследователь',1500,'🧭'],['Авантюрист',4000,'🎒'],['Легенда',10000,'👑']];
 function level(){let i=0;levels.forEach((x,n)=>{if(S.xp>=x[1])i=n});return i}
 function levelName(){let l=levels[level()];return `${l[0]} · Уровень ${level()+1}`}
@@ -707,7 +736,7 @@ async function submitPassportEvidence(id,selectedType){
   }
   if(!r.notification_sent)throw new Error(r.message||'Заявка сохранена, но не доставлена в Support. Проверь настройки Backend и Telegram-группы.');
   if(result)result.textContent='✓ '+(r.message||'Заявка отправлена в Support.');
-  const chosen=getChosenTrips();const chosenTrip=chosen.find(x=>String(x.passportTripId)===String(tripId));if(chosenTrip){chosenTrip.verificationStatus='pending';localStorage.setItem('easytripChosenTrips',JSON.stringify(chosen));renderChosenTrips()}
+  const chosen=getChosenTrips();const chosenTrip=chosen.find(x=>String(x.passportTripId)===String(tripId));if(chosenTrip){chosenTrip.status='pending';chosenTrip.verificationStatus='pending';chosenTrip.serverEvidenceStatus='pending';localStorage.setItem('easytripChosenTrips',JSON.stringify(chosen));renderChosenTrips()}
   toast(r.message||'Заявка отправлена в Support');await loadPassportData();renderPassport('trips');
  }catch(e){
   if(result)result.textContent='Не удалось отправить: '+e.message;
@@ -1335,8 +1364,39 @@ function deleteSavedCollection(id){const saved=getSavedCollections().filter(x=>x
 function openSavedCollection(id){const s=getSavedCollections().find(x=>String(x.id)===String(id));if(!s)return;document.getElementById('modalTitle').textContent='💾 Сохранённая подборка';document.getElementById('modalText').innerHTML=`<div class="searchisland"><p><b>${escapeHTML(s.origin||'Город не указан')}</b> · ${escapeHTML(s.dates||'Даты не указаны')}<br>${escapeHTML(s.budget||'')} · ${escapeHTML(s.type||'')}</p>${s.items.map((it,i)=>`<div class="card"><div class="row"><div style="font-size:28px">${it.emoji||'🌍'}</div><div class="grow"><b>${escapeHTML(it.country)} · ${escapeHTML(it.city)}</b><small>${it.match}% совпадение · ${Number(it.budget||0).toLocaleString('ru')} ₽ · ⭐ ${it.rating||'—'}${(passportData.trips||[]).some(t=>t.status==='verified'&&passportCountryKey(t.country)===passportCountryKey(it.country))?' · 🌍 Посещено':''}</small></div></div><div class="row" style="margin-top:8px"><button class="btn" onclick="openSavedFlight('${s.id}',${i})">✈️ Билеты</button><button class="btn secondary" onclick="openSavedHotel('${s.id}',${i})">🏨 Отели</button></div></div>`).join('')}</div>`;document.getElementById('modal').classList.add('show')}
 function openSavedFlight(id,i){const s=getSavedCollections().find(x=>String(x.id)===String(id)),it=s?.items[i];if(!s||!it)return;W={...(s.answers||{}),origin:s.origin||'',startDate:s.startDate||'',endDate:s.endDate||'',flexible:!!s.flexible};closeModal();return openFlightSearch(it.city)}
 function openSavedHotel(id,i){const s=getSavedCollections().find(x=>String(x.id)===String(id)),it=s?.items[i];if(!s||!it)return;W={...(s.answers||{}),origin:s.origin||'',startDate:s.startDate||'',endDate:s.endDate||'',flexible:!!s.flexible};closeModal();return openHotelSearch(it.city)}
-function addDestinationToTrips(id,i){const s=getSavedCollections().find(x=>String(x.id)===String(id)),it=s?.items[i];if(!s||!it)return;let trips=JSON.parse(localStorage.getItem('easytripChosenTrips')||'[]');if(trips.some(t=>t.collectionId===id&&t.country===it.country)){toast('Это направление уже добавлено в Мои поездки');return}trips.unshift({id:'trip_'+Date.now(),collectionId:id,country:it.country,city:it.city,emoji:it.emoji,origin:s.origin,startDate:s.startDate,endDate:s.endDate,flexible:s.flexible,guests:s.guests,pax:s.pax||s.guests,budget:s.budget,answers:s.answers||{},createdAt:new Date().toISOString()});localStorage.setItem('easytripChosenTrips',JSON.stringify(trips));renderChosenTrips();toast('Добавлено в «Мои поездки»');closeModal();go('trips')}
-function renderChosenTrips(){const box=document.getElementById('chosenTrips');if(!box)return;const trips=getChosenTrips(),verified=trips.filter(t=>t.status==='verified'||t.trip_type==='history'),planned=trips.filter(t=>!verified.includes(t));if(!trips.length){box.innerHTML='<div class="card"><h2>Пока нет запланированных поездок</h2><p class="muted">Сохрани направление или подборку, чтобы начать планирование.</p><button class="btn" onclick="go(\'home\');openWizard()">Подобрать путешествие →</button></div>';return}const card=(t,done)=>`<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(t.origin||'Отправление не указано')} → ${escapeHTML(t.city||t.country)}</b><div class="muted">${escapeHTML(t.startDate?dateLabel(t.startDate):'Даты не указаны')} — ${escapeHTML(t.endDate?dateLabel(t.endDate):'')}</div><div class="muted">${Number(t.pax||t.guests||1)} путешественника · ${escapeHTML(t.country)}</div></div><span class="pill">${done?'Посещение подтверждено':'Запланировано'}</span></div><div class="row" style="margin-top:10px"><button class="btn" onclick="openTripFlight('${t.id}')">✈️ Билеты</button><button class="btn secondary" onclick="openTripHotel('${t.id}')">🏨 Отели</button></div><button class="btn secondary" style="margin-top:8px" onclick="openTripDetails('${t.id}')">${done?'Посмотреть поездку':'Открыть план поездки'}</button>${done?'':'<button class="btn goldbtn" style="margin-top:8px" onclick="completeTripAndVerify(\''+t.id+'\')">Поездка завершена — подтвердить посещение</button>'}</div>`;box.innerHTML=(planned.length?'<h2>📌 Запланированные поездки</h2>'+planned.map(t=>card(t,false)).join(''):'')+(verified.length?'<h2>🌍 Подтверждённые поездки</h2>'+verified.map(t=>card(t,true)).join(''):'')||'<div class="card"><h2>Все поездки подтверждены</h2><p class="muted">История поездок доступна в цифровом паспорте.</p></div>'}
+async function addDestinationToTrips(id,i){
+ const s=getSavedCollections().find(x=>String(x.id)===String(id)),it=s?.items[i];if(!s||!it)return;
+ let trips=getChosenTrips();
+ if(trips.some(t=>String(t.collectionId)===String(id)&&passportCountryKey(t.country)===passportCountryKey(it.country))){toast('Это направление уже добавлено в Мои поездки');return}
+ const trip={id:'trip_'+Date.now(),collectionId:id,country:it.country,city:it.city,emoji:it.emoji,origin:s.origin,startDate:s.startDate||'',endDate:s.endDate||'',flexible:s.flexible,guests:s.guests,pax:s.pax||s.guests,budget:s.budget,answers:s.answers||{},trip_type:'planned',status:'planned',createdAt:new Date().toISOString()};
+ let synced=false;
+ if(tg?.initData){
+  try{
+   const saved=await api('/api/passport/trips','POST',{country:trip.country,city:trip.city||trip.country,start_date:trip.startDate||null,end_date:trip.endDate||null,trip_type:'planned',notes:'Сохранено из подборки EasyTrip'});
+   trip.passportTripId=saved.trip?.id||null;synced=!!trip.passportTripId;
+  }catch(e){console.warn('Collection trip sync failed',e);}
+ }
+ trips.unshift(trip);localStorage.setItem('easytripChosenTrips',JSON.stringify(trips));
+ if(synced)await loadPassportData();
+ renderChosenTrips();toast(synced||!tg?.initData?'Добавлено в «Мои поездки»':'Сохранено на этом устройстве, но не синхронизировано с паспортом');closeModal();go('trips');
+}
+function renderChosenTrips(){
+ const box=document.getElementById('chosenTrips');if(!box)return;
+ const trips=getChosenTrips();
+ const verified=trips.filter(t=>t.status==='verified');
+ const pending=trips.filter(t=>t.status==='pending'||t.verificationStatus==='pending');
+ const unverified=trips.filter(t=>!verified.includes(t)&&!pending.includes(t)&&(t.trip_type==='history'||t.status==='unverified'));
+ const grouped=new Set([...verified,...pending,...unverified]);
+ const planned=trips.filter(t=>!grouped.has(t));
+ if(!trips.length){box.innerHTML='<div class="card"><h2>Пока нет запланированных поездок</h2><p class="muted">Сохрани направление или подборку, чтобы начать планирование.</p><button class="btn" onclick="go(\'home\');openWizard()">Подобрать путешествие →</button></div>';return}
+ const card=(t,state)=>{
+  const done=state==='verified';
+  const label=done?'Посещение подтверждено':state==='pending'?'Ожидает проверки':state==='unverified'?'Не подтверждено':'Запланировано';
+  const details=done?'Посмотреть поездку':state==='pending'?'Открыть статус заявки':state==='unverified'?'Отправить подтверждение':'Открыть план поездки';
+  return `<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(t.origin||'Отправление не указано')} → ${escapeHTML(t.city||t.country)}</b><div class="muted">${escapeHTML(t.startDate?dateLabel(t.startDate):'Даты не указаны')} — ${escapeHTML(t.endDate?dateLabel(t.endDate):'')}</div><div class="muted">${Number(t.pax||t.guests||1)} путешественника · ${escapeHTML(t.country)}</div></div><span class="pill">${label}</span></div><div class="row" style="margin-top:10px"><button class="btn" onclick="openTripFlight('${t.id}')">✈️ Билеты</button><button class="btn secondary" onclick="openTripHotel('${t.id}')">🏨 Отели</button></div><button class="btn secondary" style="margin-top:8px" onclick="openTripDetails('${t.id}')">${details}</button>${state==='planned'||state==='unverified'?'<button class="btn goldbtn" style="margin-top:8px" onclick="completeTripAndVerify(\''+t.id+'\')">Поездка завершена — подтвердить посещение</button>':''}</div>`;
+ };
+ box.innerHTML=(planned.length?'<h2>📌 Запланированные поездки</h2>'+planned.map(t=>card(t,'planned')).join(''):'')+(pending.length?'<h2>🕓 Ожидают проверки</h2>'+pending.map(t=>card(t,'pending')).join(''):'')+(unverified.length?'<h2>🧾 Требуют подтверждения</h2>'+unverified.map(t=>card(t,'unverified')).join(''):'')+(verified.length?'<h2>🌍 Подтверждённые поездки</h2>'+verified.map(t=>card(t,'verified')).join(''):'');
+}
 function openTripFlight(id){const t=JSON.parse(localStorage.getItem('easytripChosenTrips')||'[]').find(x=>String(x.id)===String(id));if(!t){toast('Открой план поездки и укажи город вылета и даты');return}W={...(t.answers||{}),origin:t.origin||'',startDate:t.startDate||'',endDate:t.endDate||'',flexible:!!t.flexible,adults:Number(t.pax||t.guests||1),children:0,infants:0};if(!W.origin||!W.startDate||!W.endDate){openTripDetails(id);toast('Для поиска билетов проверь город вылета и даты');return}if(openFlightSearch(t.city)){setTimeout(()=>{if(document.getElementById('flightResults'))submitFlightSearch()},0)}}
 function openTripHotel(id){const t=JSON.parse(localStorage.getItem('easytripChosenTrips')||'[]').find(x=>String(x.id)===String(id));if(!t){toast('Сначала открой и сохрани план поездки');return}W={...(t.answers||{}),origin:t.origin||'',startDate:t.startDate||'',endDate:t.endDate||'',flexible:!!t.flexible,adults:Number(t.pax||t.guests||1),children:0,infants:0};if(!t.startDate||!t.endDate){openTripDetails(id);toast('Для поиска отеля укажи даты проживания');return}openHotelSearch(t.city)}
 function removeChosenTrip(id){let a=JSON.parse(localStorage.getItem('easytripChosenTrips')||'[]').filter(x=>x.id!==id);localStorage.setItem('easytripChosenTrips',JSON.stringify(a));renderChosenTrips()}
