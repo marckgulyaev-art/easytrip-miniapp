@@ -452,7 +452,7 @@ body,button,input,select,textarea{font-family:var(--font-ui)!important}
 </style>
 
 <style id="easytrip-budget-card-layout-v277">
-/* v2.7.8: synchronize server passport trips and distinguish planned, pending, unverified and verified states. */
+/* v2.7.9: simplify pending-verification trip cards and show submission status without booking actions. */
 #wizcontent .recommendation-budget-card .budget-parameter-stats > .budget-parameter-stat {
   box-sizing:border-box !important;
   display:flex !important;
@@ -736,7 +736,7 @@ async function submitPassportEvidence(id,selectedType){
   }
   if(!r.notification_sent)throw new Error(r.message||'Заявка сохранена, но не доставлена в Support. Проверь настройки Backend и Telegram-группы.');
   if(result)result.textContent='✓ '+(r.message||'Заявка отправлена в Support.');
-  const chosen=getChosenTrips();const chosenTrip=chosen.find(x=>String(x.passportTripId)===String(tripId));if(chosenTrip){chosenTrip.status='pending';chosenTrip.verificationStatus='pending';chosenTrip.serverEvidenceStatus='pending';localStorage.setItem('easytripChosenTrips',JSON.stringify(chosen));renderChosenTrips()}
+  const chosen=getChosenTrips();const chosenTrip=chosen.find(x=>String(x.passportTripId)===String(tripId));if(chosenTrip){chosenTrip.status='pending';chosenTrip.verificationStatus='pending';chosenTrip.serverEvidenceStatus='pending';chosenTrip.verificationSubmittedAt=r.evidence?.created_at||r.created_at||new Date().toISOString();localStorage.setItem('easytripChosenTrips',JSON.stringify(chosen));renderChosenTrips()}
   toast(r.message||'Заявка отправлена в Support');await loadPassportData();renderPassport('trips');
  }catch(e){
   if(result)result.textContent='Не удалось отправить: '+e.message;
@@ -1392,10 +1392,24 @@ function renderChosenTrips(){
  const card=(t,state)=>{
   const done=state==='verified';
   const label=done?'Посещение подтверждено':state==='pending'?'Ожидает проверки':state==='unverified'?'Не подтверждено':'Запланировано';
-  const details=done?'Посмотреть поездку':state==='pending'?'Открыть статус заявки':state==='unverified'?'Отправить подтверждение':'Открыть план поездки';
-  return `<div class="card"><div class="row"><div class="grow"><b>${escapeHTML(t.origin||'Отправление не указано')} → ${escapeHTML(t.city||t.country)}</b><div class="muted">${escapeHTML(t.startDate?dateLabel(t.startDate):'Даты не указаны')} — ${escapeHTML(t.endDate?dateLabel(t.endDate):'')}</div><div class="muted">${Number(t.pax||t.guests||1)} путешественника · ${escapeHTML(t.country)}</div></div><span class="pill">${label}</span></div><div class="row" style="margin-top:10px"><button class="btn" onclick="openTripFlight('${t.id}')">✈️ Билеты</button><button class="btn secondary" onclick="openTripHotel('${t.id}')">🏨 Отели</button></div><button class="btn secondary" style="margin-top:8px" onclick="openTripDetails('${t.id}')">${details}</button>${state==='planned'||state==='unverified'?'<button class="btn goldbtn" style="margin-top:8px" onclick="completeTripAndVerify(\''+t.id+'\')">Поездка завершена — подтвердить посещение</button>':''}</div>`;
+  const details=done?'Посмотреть поездку':state==='pending'?'Посмотреть заявку':state==='unverified'?'Отправить подтверждение':'Открыть план поездки';
+  const route=`${escapeHTML(t.origin||'Отправление не указано')} → ${escapeHTML(t.city||t.country)}`;
+  const dates=`${escapeHTML(t.startDate?dateLabel(t.startDate):'Даты не указаны')} — ${escapeHTML(t.endDate?dateLabel(t.endDate):'')}`;
+  const meta=`${Number(t.pax||t.guests||1)} путешественника · ${escapeHTML(t.country)}`;
+  if(state==='pending'){
+   const submitted=t.verificationSubmittedAt?`<div class="muted" style="margin-top:6px">Отправлено: ${new Date(t.verificationSubmittedAt).toLocaleDateString('ru-RU')}</div>`:'';
+   return `<div class="card"><div class="row"><div class="grow"><b>${route}</b><div class="muted">${dates}</div><div class="muted">${meta}</div>${submitted}</div><span class="pill">${label}</span></div><p class="muted" style="margin:12px 0 8px">Заявка отправлена. После проверки статус поездки обновится автоматически.</p><button class="btn secondary" style="width:100%" onclick="openTripVerificationStatus('${t.id}')">${details}</button></div>`;
+  }
+  return `<div class="card"><div class="row"><div class="grow"><b>${route}</b><div class="muted">${dates}</div><div class="muted">${meta}</div></div><span class="pill">${label}</span></div><div class="row" style="margin-top:10px"><button class="btn" onclick="openTripFlight('${t.id}')">✈️ Билеты</button><button class="btn secondary" onclick="openTripHotel('${t.id}')">🏨 Отели</button></div><button class="btn secondary" style="margin-top:8px" onclick="openTripDetails('${t.id}')">${details}</button>${state==='planned'||state==='unverified'?'<button class="btn goldbtn" style="margin-top:8px" onclick="completeTripAndVerify(\''+t.id+'\')">Поездка завершена — подтвердить посещение</button>':''}</div>`;
  };
  box.innerHTML=(planned.length?'<h2>📌 Запланированные поездки</h2>'+planned.map(t=>card(t,'planned')).join(''):'')+(pending.length?'<h2>🕓 Ожидают проверки</h2>'+pending.map(t=>card(t,'pending')).join(''):'')+(unverified.length?'<h2>🧾 Требуют подтверждения</h2>'+unverified.map(t=>card(t,'unverified')).join(''):'')+(verified.length?'<h2>🌍 Подтверждённые поездки</h2>'+verified.map(t=>card(t,'verified')).join(''):'');
+}
+function openTripVerificationStatus(id){
+ const t=getChosenTrips().find(x=>String(x.id)===String(id));if(!t)return;
+ const submitted=t.verificationSubmittedAt?new Date(t.verificationSubmittedAt).toLocaleString('ru-RU'):'Дата отправки пока недоступна';
+ document.getElementById('modalTitle').textContent='🕓 Статус заявки';
+ document.getElementById('modalText').innerHTML=`<div class="guide"><div class="guide-section"><span class="pill">Ожидает проверки</span><h3 style="margin-top:12px">${escapeHTML(t.city||t.country)}</h3><p class="muted">${escapeHTML(t.country)}</p><p><b>Отправлено:</b> ${escapeHTML(submitted)}</p><p class="muted">Команда EasyTrip проверит отправленное подтверждение. После решения статус поездки и данные паспорта обновятся автоматически.</p></div><button class="btn secondary" style="width:100%" onclick="closeModal()">Закрыть</button></div>`;
+ document.getElementById('modal').classList.add('show');
 }
 function openTripFlight(id){const t=JSON.parse(localStorage.getItem('easytripChosenTrips')||'[]').find(x=>String(x.id)===String(id));if(!t){toast('Открой план поездки и укажи город вылета и даты');return}W={...(t.answers||{}),origin:t.origin||'',startDate:t.startDate||'',endDate:t.endDate||'',flexible:!!t.flexible,adults:Number(t.pax||t.guests||1),children:0,infants:0};if(!W.origin||!W.startDate||!W.endDate){openTripDetails(id);toast('Для поиска билетов проверь город вылета и даты');return}if(openFlightSearch(t.city)){setTimeout(()=>{if(document.getElementById('flightResults'))submitFlightSearch()},0)}}
 function openTripHotel(id){const t=JSON.parse(localStorage.getItem('easytripChosenTrips')||'[]').find(x=>String(x.id)===String(id));if(!t){toast('Сначала открой и сохрани план поездки');return}W={...(t.answers||{}),origin:t.origin||'',startDate:t.startDate||'',endDate:t.endDate||'',flexible:!!t.flexible,adults:Number(t.pax||t.guests||1),children:0,infants:0};if(!t.startDate||!t.endDate){openTripDetails(id);toast('Для поиска отеля укажи даты проживания');return}openHotelSearch(t.city)}
