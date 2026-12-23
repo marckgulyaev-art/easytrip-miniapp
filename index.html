@@ -1398,11 +1398,25 @@ function renderChosenTrips(){
   const meta=`${Number(t.pax||t.guests||1)} путешественника · ${escapeHTML(t.country)}`;
   if(state==='pending'){
    const submitted=t.verificationSubmittedAt?`<div class="muted" style="margin-top:6px">Отправлено: ${new Date(t.verificationSubmittedAt).toLocaleDateString('ru-RU')}</div>`:'';
-   return `<div class="card"><div class="row"><div class="grow"><b>${route}</b><div class="muted">${dates}</div><div class="muted">${meta}</div>${submitted}</div><span class="pill">${label}</span></div><p class="muted" style="margin:12px 0 8px">Заявка отправлена. После проверки статус поездки обновится автоматически.</p><button class="btn secondary" style="width:100%" onclick="openTripVerificationStatus('${t.id}')">${details}</button></div>`;
+   return `<div class="card"><div class="row"><div class="grow"><b>${route}</b><div class="muted">${dates}</div><div class="muted">${meta}</div>${submitted}</div><span class="pill">${label}</span></div><p class="muted" style="margin:12px 0 8px">Заявка ожидает проверки. Если команда Support её не получила, можно отправить уведомление повторно.</p><button class="btn" style="width:100%" onclick="retryPassportEvidence('${Number(t.passportTripId||t.id)}',this)">↻ Повторить отправку в Support</button><button class="btn secondary" style="width:100%;margin-top:8px" onclick="openTripVerificationStatus('${t.id}')">${details}</button></div>`;
   }
   return `<div class="card"><div class="row"><div class="grow"><b>${route}</b><div class="muted">${dates}</div><div class="muted">${meta}</div></div><span class="pill">${label}</span></div><div class="row" style="margin-top:10px"><button class="btn" onclick="openTripFlight('${t.id}')">✈️ Билеты</button><button class="btn secondary" onclick="openTripHotel('${t.id}')">🏨 Отели</button></div><button class="btn secondary" style="margin-top:8px" onclick="openTripDetails('${t.id}')">${details}</button>${state==='planned'||state==='unverified'?'<button class="btn goldbtn" style="margin-top:8px" onclick="completeTripAndVerify(\''+t.id+'\')">Поездка завершена — подтвердить посещение</button>':''}</div>`;
  };
  box.innerHTML=(planned.length?'<h2>📌 Запланированные поездки</h2>'+planned.map(t=>card(t,'planned')).join(''):'')+(pending.length?'<h2>🕓 Ожидают проверки</h2>'+pending.map(t=>card(t,'pending')).join(''):'')+(unverified.length?'<h2>🧾 Требуют подтверждения</h2>'+unverified.map(t=>card(t,'unverified')).join(''):'')+(verified.length?'<h2>🌍 Подтверждённые поездки</h2>'+verified.map(t=>card(t,'verified')).join(''):'');
+}
+async function retryPassportEvidence(tripId,button){
+ if(!tg?.initData){toast('Открой EasyTrip через Telegram');return}
+ const original=button?.textContent||'↻ Повторить отправку в Support';
+ if(button){button.disabled=true;button.textContent='Отправляем повторно…'}
+ try{
+  const r=await api('/api/passport/evidence/resend','POST',{trip_id:Number(tripId)});
+  toast(r.message||'Уведомление повторно отправлено в Support');
+  await loadPassportData();
+  renderChosenTrips();
+ }catch(e){
+  toast('Не удалось отправить: '+e.message);
+  if(button){button.disabled=false;button.textContent=original}
+ }
 }
 function openTripVerificationStatus(id){
  const t=getChosenTrips().find(x=>String(x.id)===String(id));if(!t)return;
