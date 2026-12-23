@@ -492,7 +492,55 @@ else if(tab==='trips'){c.innerHTML='<div class="card"><p class="muted">Все с
 else{const earnedKeys=new Set([...(rewards||[]).map(r=>r.reward_key),...localEvents.map(e=>e.key)]);const earnedRows=(rewards||[]).map(r=>`<div class="ach"><div class="achicon done">${r.reward_type==='stamp'?'🛂':'🏆'}</div><div class="grow"><b>${esc(r.reward_name)}</b><small>${new Date(r.created_at+'Z').toLocaleDateString('ru-RU')} · +${r.xp} XP</small></div><span class="check">✓</span></div>`).join('')+localEvents.map(e=>`<div class="ach"><div class="achicon done">${e.icon}</div><div class="grow"><b>${esc(e.name)}</b><small>${new Date(e.createdAt).toLocaleDateString('ru-RU')} · ${esc(e.desc)} · +${e.xp} XP</small></div><span class="check">✓</span></div>`).join('');const catalogRows=Object.entries(PASSPORT_ACTIONS).map(([key,a])=>{const done=earnedKeys.has(key);return `<div class="ach"><div class="achicon ${done?'done':''}">${a.icon}</div><div class="grow"><b>${esc(a.name)}</b><small>${esc(a.desc)} · ${a.xp} XP</small></div><span class="${done?'check':'muted'}">${done?'✓':'Впереди'}</span></div>`}).join('');c.innerHTML='<div class="card"><h2>🏆 Достижения и награды</h2><p class="muted">Здесь собраны доступные достижения. Отмеченные награды выдаются после подтверждения условий сервером; повторное действие не начисляет XP второй раз.</p><p><b>Получено наград: '+(rewards.length+localEvents.length)+'</b></p></div>'+(earnedRows?'<div class="card"><h2>🎉 Получено</h2>'+earnedRows+'</div>':'<div class="card muted">Пока нет полученных наград. Выполняй задания и изучай направления — прогресс появится здесь.</div>')+'<div class="card"><h2>🎯 Каталог достижений</h2>'+catalogRows+'</div>'}}
 async function addPassportTrip(type){openCountryCatalog()}
 function shareEasyTrip(){const url='https://t.me/TravelloXBot';const text='Планируй путешествия с EasyTrip — подбирай направления, билеты и отели.';const share='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text);if(tg?.openTelegramLink)tg.openTelegramLink(share);else window.open(share,'_blank','noopener,noreferrer')}
-async function submitPassportEvidence(id,selectedType){const type=selectedType||'self_attestation';let value='';if(type==='instagram'){value=(document.getElementById('passportPostUrl')?.value||'').trim();if(!value){toast('Добавь ссылку на публикацию');return}try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||!u.hostname.includes('.'))throw new Error()}catch(_){toast('Укажи корректную публичную ссылку, начинающуюся с https://');return}}else if(type==='self_attestation'){if(!document.getElementById('passportSelfConfirm')?.checked){toast('Подтверди посещение перед отправкой заявления');return}value='Пользователь подтвердил посещение самостоятельно; личные файлы и координаты не собирались.'}else{toast('Этот способ подтверждения больше не используется');return}trackPassportAction('evidence_submit',{trip_id:id});const btn=document.getElementById(type==='instagram'?'passportPostSubmit':'passportSelfSubmit'),result=document.getElementById('passportEvidenceResult');if(btn){btn.disabled=true;btn.textContent='Отправляем в Support…'}try{const r=await api('/api/passport/evidence','POST',{trip_id:Number(id),evidence_type:type,evidence_value:value});if(!r.notification_sent){throw new Error(r.message||'Заявка сохранена, но не доставлена в Support. Проверь настройки Backend и Telegram-группы.')}if(result)result.textContent='✓ '+(r.message||'Заявка отправлена в Support.');toast(r.message||'Заявка отправлена в Support');await loadPassportData();renderPassport('trips')}catch(e){if(result)result.textContent='Не удалось отправить: '+e.message;toast('Support: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent=type==='instagram'?'Отправить ссылку в Support →':'Отправить заявление в Support'}}}
+async function submitPassportEvidence(id,selectedType){
+ const type=selectedType||'self_attestation';let value='';
+ if(type==='instagram'){
+  value=(document.getElementById('passportPostUrl')?.value||'').trim();
+  if(!value){toast('Добавь ссылку на публикацию');return}
+  try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||!u.hostname.includes('.'))throw new Error()}
+  catch(_){toast('Укажи корректную публичную ссылку, начинающуюся с https://');return}
+ }else if(type==='self_attestation'){
+  if(!document.getElementById('passportSelfConfirm')?.checked){toast('Подтверди посещение перед отправкой заявления');return}
+  value='Пользователь подтвердил посещение самостоятельно; личные файлы и координаты не собирались.'
+ }else{toast('Этот способ подтверждения больше не используется');return}
+ trackPassportAction('evidence_submit',{trip_id:id});
+ const btn=document.getElementById(type==='instagram'?'passportPostSubmit':'passportSelfSubmit'),result=document.getElementById('passportEvidenceResult');
+ if(btn){btn.disabled=true;btn.textContent='Отправляем в Support…'}
+ try{
+  let tripId=Number(id);
+  let r;
+  try{
+   r=await api('/api/passport/evidence','POST',{trip_id:tripId,evidence_type:type,evidence_value:value});
+  }catch(firstError){
+   // Старый passportTripId может остаться в localStorage после обновления базы/аккаунта.
+   // Если сервер отвечает 404, создаём актуальную историческую запись и повторяем отправку.
+   if(!/Trip not found|Поездка не найдена/i.test(firstError.message||''))throw firstError;
+   const items=getChosenTrips();
+   const idx=items.findIndex(x=>String(x.passportTripId)===String(id));
+   if(idx<0)throw firstError;
+   const t=items[idx];
+   if(!t.country)throw firstError;
+   const saved=await api('/api/passport/trips','POST',{
+    country:t.country,city:t.city||t.country,
+    start_date:t.startDate||'',end_date:t.endDate||'',
+    trip_type:'history',notes:'Восстановлена связь поездки с паспортом после ошибки Trip not found'
+   });
+   tripId=Number(saved.trip?.id||saved.id);
+   if(!tripId)throw new Error('Backend не вернул новый ID поездки');
+   t.passportTripId=tripId;items[idx]=t;
+   localStorage.setItem('easytripChosenTrips',JSON.stringify(items));
+   r=await api('/api/passport/evidence','POST',{trip_id:tripId,evidence_type:type,evidence_value:value});
+  }
+  if(!r.notification_sent)throw new Error(r.message||'Заявка сохранена, но не доставлена в Support. Проверь настройки Backend и Telegram-группы.');
+  if(result)result.textContent='✓ '+(r.message||'Заявка отправлена в Support.');
+  toast(r.message||'Заявка отправлена в Support');await loadPassportData();renderPassport('trips');
+ }catch(e){
+  if(result)result.textContent='Не удалось отправить: '+e.message;
+  toast('Support: '+e.message)
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent=type==='instagram'?'Отправить ссылку в Support →':'Отправить заявление в Support'}
+ }
+}
 async function sendPassportEvidence(id,type,value){return submitPassportEvidence(id,type)}
 
 function renderFavorites(){const box=document.getElementById('favoritesList');if(!box)return;const list=S.favorites||[];if(!list.length){box.innerHTML='<div class="card muted" style="text-align:center;padding:25px">Пока пусто. Добавь направление, которое мечтаешь посетить ✈️</div>';return}box.innerHTML=list.map(f=>`<div class="card"><div class="row"><div style="font-size:30px">${f.emoji||'❤️'}</div><div class="grow"><b>${escapeHTML(f.destination)}</b><div class="muted">${escapeHTML(f.description||'Добавлено в избранное')}</div></div><button class="btn secondary" style="width:auto" onclick="removeFavorite(${f.id})">✕</button></div></div>`).join('')}
@@ -1226,6 +1274,69 @@ update();let u=tg?.initDataUnsafe?.user;if(u){document.getElementById('userName'
 #wizard .wizoption,#wizard .wizactions button,#wizard .wiztop button{position:relative;z-index:122!important;pointer-events:auto!important;touch-action:manipulation;}
 body:has(#wizard.wizard.show) .nav{z-index:10!important;pointer-events:none!important;}
 </style>
+
+<style>
+/* Budget cards: strictly uniform sizing, type scale and top alignment. */
+#wizcontent .budget-parameter-stats {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  align-items:stretch !important;
+  gap:8px !important;
+}
+#wizcontent .budget-parameter-stats .budget-parameter-stat {
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:128px !important;
+  min-height:128px !important;
+  padding:12px 6px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:20px !important;
+  text-align:center !important;
+}
+#wizcontent .budget-parameter-stats .budget-parameter-stat > b {
+  box-sizing:border-box !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  height:20px !important;
+  min-height:20px !important;
+  margin:0 !important;
+  padding:0 !important;
+  font-family:Manrope,sans-serif !important;
+  font-size:15px !important;
+  font-weight:800 !important;
+  line-height:20px !important;
+  letter-spacing:0 !important;
+  white-space:nowrap !important;
+  font-variant-numeric:tabular-nums !important;
+}
+#wizcontent .budget-parameter-stats .budget-parameter-stat > span {
+  box-sizing:border-box !important;
+  display:block !important;
+  width:100% !important;
+  min-height:36px !important;
+  margin:0 !important;
+  padding:0 !important;
+  font-family:Manrope,sans-serif !important;
+  font-size:12px !important;
+  font-weight:500 !important;
+  line-height:18px !important;
+  text-align:center !important;
+  align-self:stretch !important;
+}
+@media(max-width:360px) {
+  #wizcontent .budget-parameter-stats { gap:6px !important; }
+  #wizcontent .budget-parameter-stats .budget-parameter-stat { padding-left:3px !important; padding-right:3px !important; }
+  #wizcontent .budget-parameter-stats .budget-parameter-stat > b { font-size:13px !important; }
+  #wizcontent .budget-parameter-stats .budget-parameter-stat > span { font-size:11px !important; }
+}
+</style>
+
 </body></html>
 
 <style>
@@ -1380,5 +1491,67 @@ body:has(#wizard.wizard.show) .nav{z-index:10!important;pointer-events:none!impo
   .budget-parameter-stats .budget-parameter-stat { padding:10px 3px !important; }
   .budget-parameter-stats .budget-parameter-stat > b { font-size:12px !important; }
   .budget-parameter-stats .budget-parameter-stat > span { font-size:11px !important; }
+}
+</style>
+
+<style>
+/* Budget cards: strictly uniform sizing, type scale and top alignment. */
+#wizcontent .budget-parameter-stats {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  align-items:stretch !important;
+  gap:8px !important;
+}
+#wizcontent .budget-parameter-stats .budget-parameter-stat {
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:128px !important;
+  min-height:128px !important;
+  padding:12px 6px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:20px !important;
+  text-align:center !important;
+}
+#wizcontent .budget-parameter-stats .budget-parameter-stat > b {
+  box-sizing:border-box !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  height:20px !important;
+  min-height:20px !important;
+  margin:0 !important;
+  padding:0 !important;
+  font-family:Manrope,sans-serif !important;
+  font-size:15px !important;
+  font-weight:800 !important;
+  line-height:20px !important;
+  letter-spacing:0 !important;
+  white-space:nowrap !important;
+  font-variant-numeric:tabular-nums !important;
+}
+#wizcontent .budget-parameter-stats .budget-parameter-stat > span {
+  box-sizing:border-box !important;
+  display:block !important;
+  width:100% !important;
+  min-height:36px !important;
+  margin:0 !important;
+  padding:0 !important;
+  font-family:Manrope,sans-serif !important;
+  font-size:12px !important;
+  font-weight:500 !important;
+  line-height:18px !important;
+  text-align:center !important;
+  align-self:stretch !important;
+}
+@media(max-width:360px) {
+  #wizcontent .budget-parameter-stats { gap:6px !important; }
+  #wizcontent .budget-parameter-stats .budget-parameter-stat { padding-left:3px !important; padding-right:3px !important; }
+  #wizcontent .budget-parameter-stats .budget-parameter-stat > b { font-size:13px !important; }
+  #wizcontent .budget-parameter-stats .budget-parameter-stat > span { font-size:11px !important; }
 }
 </style>
