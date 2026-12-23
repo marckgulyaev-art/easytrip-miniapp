@@ -337,6 +337,74 @@ body,button,input,select,textarea{font-family:var(--font-ui)!important}
   text-align:center !important;
 }
 </style>
+
+<style id="easytrip-budget-cards-v273">
+/* v2.7.3: force all three budget summary cards to share identical number
+   baselines, typography, label baselines, dimensions and alignment. */
+#wizcontent .stats.budget-parameter-stats {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  align-items:stretch !important;
+  gap:8px !important;
+}
+#wizcontent .stats.budget-parameter-stats > .budget-parameter-stat {
+  box-sizing:border-box !important;
+  display:grid !important;
+  grid-template-rows:26px 1fr !important;
+  align-content:stretch !important;
+  justify-items:center !important;
+  align-items:start !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:128px !important;
+  min-height:128px !important;
+  padding:12px 6px !important;
+  margin:0 !important;
+  gap:12px !important;
+  text-align:center !important;
+}
+#wizcontent .stats.budget-parameter-stats > .budget-parameter-stat > b {
+  box-sizing:border-box !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  height:26px !important;
+  min-height:26px !important;
+  margin:0 !important;
+  padding:0 !important;
+  font-family:'Manrope',sans-serif !important;
+  font-size:15px !important;
+  font-weight:800 !important;
+  line-height:26px !important;
+  letter-spacing:0 !important;
+  white-space:nowrap !important;
+  font-variant-numeric:tabular-nums !important;
+  transform:none !important;
+}
+#wizcontent .stats.budget-parameter-stats > .budget-parameter-stat > span {
+  box-sizing:border-box !important;
+  display:flex !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  width:100% !important;
+  min-height:36px !important;
+  margin:0 !important;
+  padding:0 !important;
+  font-family:'Manrope',sans-serif !important;
+  font-size:12px !important;
+  font-weight:500 !important;
+  line-height:18px !important;
+  text-align:center !important;
+}
+@media(max-width:360px) {
+  #wizcontent .stats.budget-parameter-stats { gap:6px !important; }
+  #wizcontent .stats.budget-parameter-stats > .budget-parameter-stat { padding-left:3px !important; padding-right:3px !important; }
+  #wizcontent .stats.budget-parameter-stats > .budget-parameter-stat > b { font-size:13px !important; }
+  #wizcontent .stats.budget-parameter-stats > .budget-parameter-stat > span { font-size:11px !important; }
+}
+</style>
+
 </head><body><div class="wrap"><header class="top"><div class="brand">Easy<span>Trip</span> ✈️</div><small id="userName" class="muted">Travel Club</small></header>
 <section id="home" class="screen active"><div class="hero"><h1>Твой помощник в путешествиях</h1><p>Открывай новые места и собирай свою историю</p><button class="btn" onclick="openWizard()">Подобрать путешествие →</button></div><div class="card"><div class="levelrow"><div class="badge" id="levelIcon">🧭</div><div class="grow"><b id="levelName">Исследователь · Уровень 3</b><div class="muted" id="xpLabel">2 450 / 4 000 XP</div><div class="progress"><div id="xpBar" style="width:61%"></div></div></div></div><button class="btn secondary" onclick="go('passport')">Открыть паспорт →</button></div><div class="stats"><div class="stat"><b id="countriesNum">6</b><span>Стран</span></div><div class="stat"><b id="tripsNum">3</b><span>Поездки</span></div><div class="stat"><b id="stampsNum">8</b><span>Штампов</span></div></div><div class="card" style="margin-top:12px"><div class="row"><div class="grow"><h2 style="margin-bottom:5px">🎯 Твои задания</h2><p class="muted" style="margin:0">Выполняй ежедневные и недельные цели, получай XP и Travel Coins.</p></div><span class="pill">🪙 Награды</span></div><button class="btn secondary" style="margin-top:12px" onclick="go('quests')">Посмотреть все задания →</button></div></section>
 <section id="passport" class="screen"><h1>Мой паспорт 🌍</h1><p class="sub">Коллекционируй штампы и отмечай путешествия</p><div class="hero" style="background:linear-gradient(135deg,#092342,#164f94);min-height:145px"><h1 style="color:#f6d77b">EasyTrip Passport</h1><p>Паспорт путешественника</p><small>Твоя коллекция открытий</small></div><div class="card"><div class="stats"><div class="stat"><b id="passCountries">6</b><span>Стран</span></div><div class="stat"><b id="passTrips">3</b><span>Поездки</span></div><div class="stat"><b id="passStamps">8</b><span>Штампов</span></div></div></div><div class="card" id="passportLevelCard"><div class="row"><div class="badge" id="passportLevelIcon">🧳</div><div class="grow"><b id="passportLevelName">Новичок · Уровень 1</b><div class="muted" id="passportXpLabel">0 XP</div></div><span class="pill" id="passportNextLevel">Следующая цель: 500 XP</span></div><div class="progress" style="margin-top:12px"><div id="passportXpBar" style="width:0%"></div></div><p class="muted" id="passportLevelHint" style="margin:8px 0 0">Набирай XP за открытия и достижения.</p></div><div class="tabs" id="passportTabs"><button type="button" class="tab active" data-tab="stamps" onclick="renderPassport('stamps')">Штампы</button><button type="button" class="tab" data-tab="countries" onclick="renderPassport('countries')">Страны</button><button type="button" class="tab" data-tab="map" onclick="renderPassport('map')">Карта</button><button type="button" class="tab" data-tab="achievements" onclick="renderPassport('achievements')">Награды</button></div><div id="passportContent"></div></section>
