@@ -520,15 +520,16 @@ function syncPassportCounters(){
  if(!passportDataLoaded)return;
  const trips=Array.isArray(passportData.trips)?passportData.trips:[];
  const verified=trips.filter(t=>String(t.status||'').toLowerCase()==='verified');
- const rewardStamps=(passportData.rewards||[]).filter(r=>String(r.reward_type||'')==='stamp');
- const rewardCountries=rewardStamps.map(r=>String(r.reward_name||'').replace(/^Штамп страны:\\s*/i,'').trim()).filter(Boolean);
  const legacyCountries=Array.isArray(passportData.legacy_visited)?passportData.legacy_visited:[];
+ const rewardStamps=(passportData.rewards||[]).filter(r=>String(r.reward_type||'')==='stamp');
+ const rewardCountryNames=rewardStamps.map(r=>String(r.reward_name||'').replace(/^Штамп страны:\\s*/i,'').trim()).filter(Boolean);
  const legacyStamps=Array.isArray(passportData.legacy_stamps)?passportData.legacy_stamps:[];
- const countries=[...new Set([...verified.map(t=>String(t.country||'').trim()),...legacyCountries.map(String),...rewardCountries].filter(Boolean))];
- const stamps=[...new Set([...rewardCountries,...legacyStamps.map(String)].filter(Boolean))];
+ const countryKey=v=>passportCountryKey(String(v||'').trim());
+ const countries=[...new Map([...verified.map(t=>t.country),...legacyCountries].filter(Boolean).map(v=>[countryKey(v),String(v).trim()])).values()];
+ const stamps=[...new Map([...rewardCountryNames,...legacyStamps].filter(Boolean).map(v=>[countryKey(v),String(v).trim()])).values()];
  S.visited=countries;
  S.stampList=stamps;
- S.trips=Number(passportData.counts?.trips ?? verified.length);
+ S.trips=verified.length;
  if(Number.isFinite(Number(passportData.xp)))S.xp=Number(passportData.xp);
  localStorage.setItem('easytripPassport_v1',JSON.stringify(S));
 }
@@ -687,27 +688,19 @@ function openPassportMapFullscreen(){const old=document.getElementById('passport
 function applyPassportMapStatuses(){const trips=passportAllTrips(),root=document.getElementById('passportRealMap');if(!root)return;root.querySelectorAll('.country-shape').forEach(path=>{const n=countryRu(path.dataset.name||''),st=passportStatus(n,trips);['visited','planned','wishlist'].forEach(c=>path.classList.toggle(c,st===c));path.classList.remove('history');path.setAttribute('role','button');path.setAttribute('tabindex','0');path.setAttribute('aria-label',n+' · '+(st||'не отмечено'));let title=path.querySelector('title');if(!title){title=document.createElementNS('http://www.w3.org/2000/svg','title');path.prepend(title)}title.textContent=n;try{if(!path.dataset.labelAdded){const bb=path.getBBox();if(bb.width>12&&bb.height>5){const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',String(bb.x+bb.width/2));label.setAttribute('y',String(bb.y+bb.height/2));label.setAttribute('text-anchor','middle');label.setAttribute('dominant-baseline','central');label.setAttribute('font-size',String(Math.max(3,Math.min(7,bb.width/4))));label.setAttribute('font-weight','700');label.setAttribute('fill','#315b62');label.setAttribute('stroke','#f4fbf8');label.setAttribute('stroke-width','.7');label.setAttribute('paint-order','stroke');label.setAttribute('pointer-events','none');label.classList.add('passport-country-label');label.textContent=n;path.parentNode.appendChild(label)}path.dataset.labelAdded='1'} }catch(_){}path.onclick=e=>{e.stopPropagation();showPassportMapLabel(root,n);trackPassportAction('map_country_click',{country:n});showPassportCountry(n)};path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPassportCountry(n)}}});enablePassportMapPan(root)}
 function renderPassport(tab){passportActiveTab=['stamps','countries','map','achievements','trips'].includes(tab)?tab:'stamps';tab=passportActiveTab;document.querySelectorAll('#passport .tabs button[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));let c=document.getElementById('passportContent');const trips=passportAllTrips(),rewards=passportData.rewards||[],localEvents=passportLocalEvents(),gameEvents=passportData.gamification_events||[];const esc=escapeHTML;
 if(tab==='stamps'){
- const localCatalog=Object.entries(PASSPORT_ACTIONS).map(([key,a])=>({key,name:a.name,icon:a.icon,description:a.desc}));
- const serverCatalog=Array.isArray(passportData.stamp_catalog)?passportData.stamp_catalog:[];
- const byKey=new Map();[...localCatalog,...serverCatalog].forEach(a=>{if(a&&a.key!=null)byKey.set(String(a.key),{...(byKey.get(String(a.key))||{}),...a,key:String(a.key)})});
- const catalog=[...byKey.values()];
- const ownedKeys=new Set([...(rewards||[]).map(r=>String(r.reward_key||'')),...localEvents.map(e=>String(e.key||'')),...gameEvents.map(e=>String(e.action||''))]);
- const earnedCatalog=catalog.filter(a=>ownedKeys.has(String(a.key))||rewards.some(r=>String(r.reward_key)===String(a.key)));
- const lockedCatalog=catalog.filter(a=>!earnedCatalog.some(x=>String(x.key)===String(a.key)));
- const orderedCatalog=[...earnedCatalog,...lockedCatalog];
- const earnedMarkup=earnedCatalog.map(a=>`<div class="stamp open"><span class="emoji">${a.icon||'🏅'}</span><b>${esc(a.name||'Штамп')}</b><small>Получен</small></div>`).join('');
- const lockedMarkup=lockedCatalog.map(a=>`<div class="stamp locked"><span class="emoji">${a.icon||'🏅'}</span><b>${esc(a.name||'Штамп')}</b><small>${esc(a.description||'Выполни условие для получения')}</small></div>`).join('');
- const extraEarned=localEvents.filter(e=>!catalog.some(a=>String(a.key)===String(e.key))).map(e=>`<div class="stamp open"><span class="emoji">${e.icon||'🏅'}</span><b>${esc(e.name||'Достижение')}</b><small>Получен · +${e.xp||0} XP</small></div>`).join('');
- const serverEventEarned=gameEvents.filter(e=>catalog.some(a=>String(a.key)===String(e.action))).map(e=>{const a=catalog.find(x=>String(x.key)===String(e.action));return `<div class="stamp open"><span class="emoji">${a.icon||'🏅'}</span><b>${esc(a.name)}</b><small>Получено · +${Number(e.xp)||0} XP</small></div>`}).join('');
- // Country stamps are issued by the backend as passport_rewards with reward_type="stamp"
- // and keys such as "country:Georgia"; they are not members of the static stamp catalog.
  const countryStampRewards=(rewards||[]).filter(r=>String(r.reward_type||'')==='stamp');
- const countryStampMarkup=countryStampRewards.map(r=>`<div class="stamp open"><span class="emoji">🛂</span><b>${esc(r.reward_name||'Штамп страны')}</b><small>${r.created_at?esc(new Date(String(r.created_at).replace(' ','T')+'Z').toLocaleDateString('ru-RU'))+' · ':''}+${Number(r.xp||0)} XP</small></div>`).join('');
- const rewardedCountryNames=countryStampRewards.map(r=>String(r.reward_name||'').replace(/^Штамп страны:\s*/i,'').trim().toLowerCase());
- const legacyStampNames=[...new Set([...(passportData.legacy_stamps||[]),...(passportData.legacy_visited||[])])].filter(n=>!rewardedCountryNames.includes(String(n).trim().toLowerCase()));
- const legacyEarned=legacyStampNames.map(n=>`<div class="stamp open"><span class="emoji">🛂</span><b>${esc(n)}</b><small>Ранее сохранённый штамп</small></div>`).join('');
- const earnedCount=new Set([...earnedCatalog.map(a=>String(a.key)),...localEvents.map(e=>String(e.key||'')),...gameEvents.map(e=>String(e.action||''))]).size+countryStampRewards.length+legacyStampNames.length;
- c.innerHTML=`<div class="card"><div class="row"><b class="grow">Коллекция штампов</b><span class="pill">${earnedCount} получено</span></div><p class="muted">Сначала показаны полученные штампы, затем те, которые ещё можно открыть.</p></div>${earnedMarkup||extraEarned||countryStampMarkup||legacyEarned?`<div class="stamp-section"><h3>Полученные</h3><div class="passport-stamp-grid">${earnedMarkup}${extraEarned}${serverEventEarned}${countryStampMarkup}${legacyEarned}</div></div>`:''}<div class="stamp-section"><h3>Можно получить</h3><div class="passport-stamp-grid">${lockedMarkup||'<p class="muted">Все доступные штампы получены.</p>'}</div></div>`;
+ const rewardNames=countryStampRewards.map(r=>String(r.reward_name||'').replace(/^Штамп страны:\\s*/i,'').trim()).filter(Boolean);
+ const legacyNames=Array.isArray(passportData.legacy_stamps)?passportData.legacy_stamps:[];
+ const key=v=>passportCountryKey(String(v||'').trim());
+ const merged=[...new Map([...rewardNames,...legacyNames].filter(Boolean).map(v=>[key(v),String(v).trim()])).values()];
+ const rewardByCountry=new Map(countryStampRewards.map(r=>[key(String(r.reward_name||'').replace(/^Штамп страны:\\s*/i,'').trim()),r]));
+ const earnedMarkup=merged.map(name=>{
+  const reward=rewardByCountry.get(key(name));
+  const date=reward?.created_at?new Date(String(reward.created_at).replace(' ','T')+'Z').toLocaleDateString('ru-RU'):'Ранее сохранённый штамп';
+  const xp=reward?` · +${Number(reward.xp)||0} XP`:'';
+  return `<div class="stamp open"><span class="emoji">🛂</span><b>${esc(name)}</b><small>${esc(date)}${xp}</small></div>`;
+ }).join('');
+ c.innerHTML=`<div class="card"><div class="row"><b class="grow">Коллекция штампов</b><span class="pill">${merged.length} получено</span></div><p class="muted">Здесь отображаются только штампы посещённых стран. Они выдаются после подтверждения поездки.</p></div>${merged.length?`<div class="stamp-section"><h3>Полученные</h3><div class="passport-stamp-grid">${earnedMarkup}</div></div>`:'<div class="stamp-section"><p class="muted">Пока нет полученных штампов. Подтверди посещение страны, чтобы получить первый штамп.</p></div>'}`;
 }
 else if(tab==='countries'){
  const visited=[...new Set([...trips.filter(t=>t.status==='verified').map(t=>t.country),...(passportData.legacy_visited||[])])],planned=[...new Set([...trips.filter(t=>(t.trip_type==='planned'||t.status==='planned')&&t.status!=='verified').map(t=>t.country),...getChosenTrips().filter(t=>(t.trip_type==='planned'||t.status==='planned')&&t.status!=='verified').map(t=>t.country)])].filter(n=>!visited.some(v=>passportCountryKey(v)===passportCountryKey(n))),wishlist=passportWishlist().map(x=>x.country);
