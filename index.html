@@ -1160,6 +1160,34 @@ function renderDestinationDetails(countryName){
  }
 }
 
+function getComparedCountries(){
+ try{return [...new Set(JSON.parse(localStorage.getItem('easytripCompareCountries')||'[]').map(String))].slice(0,3)}catch(e){return []}
+}
+function toggleRecommendationCompare(country){
+ const selected=getComparedCountries();
+ const key=passportCountryKey(country);
+ const existing=selected.findIndex(x=>passportCountryKey(x)===key);
+ if(existing>=0)selected.splice(existing,1);
+ else if(selected.length>=3){toast('Можно сравнить не более трёх направлений');return}
+ else selected.push(country);
+ localStorage.setItem('easytripCompareCountries',JSON.stringify(selected));
+ renderRecommendations();
+}
+function renderRecommendationComparison(){
+ const selected=getComparedCountries();
+ const items=selected.map(name=>DESTINATION_DB.find(c=>passportCountryKey(c.country)===passportCountryKey(name))).filter(Boolean);
+ if(!items.length)return '';
+ const rows=[
+  ['Бюджет на человека',c=>`${Number(c.budget_min||0).toLocaleString('ru-RU')}–${Number(c.budget_max||0).toLocaleString('ru-RU')} ₽`],
+  ['Виза',c=>c.visa?'Требуется / проверить условия':'Безвизовый режим по базе EasyTrip'],
+  ['Формат отдыха',c=>(c.rest_types||[]).join(', ')||'—'],
+  ['Лучший сезон',c=>(c.best_months||[]).map(m=>['','Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'][m]).filter(Boolean).join(', ')||'—'],
+  ['Перелёт',c=>c.flight_time||'—'],
+  ['Рейтинг EasyTrip',c=>c.rating?`⭐ ${c.rating}`:'—'],
+  ['Температура-ориентир',c=>c.temperature||'—']
+ ];
+ return `<div class="card" id="recommendationComparison" style="margin:14px 0;border:1px solid var(--line)"><div class="row"><h2 class="grow" style="margin:0">Сравнение направлений</h2><button class="btn secondary" style="width:auto" onclick="localStorage.removeItem('easytripCompareCountries');renderRecommendations()">Очистить</button></div><p class="muted">Сравнение справочных ориентиров, а не актуальных цен и визовых гарантий.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:${items.length*145+120}px"><thead><tr><th style="text-align:left;padding:8px">Параметр</th>${items.map(c=>`<th style="padding:8px;text-align:left">${c.emoji||'🌍'} ${escapeHTML(c.country)}</th>`).join('')}</tr></thead><tbody>${rows.map(([label,fn])=>`<tr style="border-top:1px solid var(--line)"><th style="text-align:left;padding:9px 8px">${label}</th>${items.map(c=>`<td style="padding:9px 8px;vertical-align:top">${escapeHTML(fn(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
 function renderRecommendations(){trackPassportAction('recommendations_view');
  localStorage.setItem('easytripWizardMode','results');
  const sortMode=localStorage.getItem('easytripRecommendationSort')||'match';let recs=[...getRecommendations()];
@@ -1177,9 +1205,12 @@ function renderRecommendations(){trackPassportAction('recommendations_view');
  if(!recs.length){h+='<div class="card">Не нашлось вариантов по всем выбранным ограничениям. Попробуй разрешить поездки с визой, изменить тип отдыха или отключить фильтр питомца.</div>'}
  else{
   h+=recs.map(r=>{const c=r.c,city=cityRu((c.destinations&&c.destinations[restCategory()||c.rest_types[0]]&&c.destinations[restCategory()||c.rest_types[0]].city)||c.country);const groupMin=r.bmin*people,groupMax=r.bmax*people;
-   return `<div class="card"><div class="row"><div style="font-size:32px">${c.emoji||'🌍'}</div><div class="grow"><h2 style="margin:0">${escapeHTML(c.country)}</h2><div class="muted">${escapeHTML(cityRu(city))} · ${c.continent||''}</div></div><span class="pill">${r.score}% совпадение</span></div><p><b>Почему рекомендуем</b></p><ul style="padding-left:20px;margin:6px 0 10px">${(r.why.length?r.why:['есть базовое соответствие анкете']).map(x=>`<li>${escapeHTML(x)}</li>`).join('')}</ul>${r.cautions.length?`<p class="muted" style="margin:6px 0"><b>Учти:</b> ${escapeHTML(r.cautions.join('; '))}</p>`:''}<div class="card" style="background:var(--soft);margin-top:10px"><b>Стоимость поездки</b><p class="muted" style="margin:6px 0 0">Пока не рассчитана. EasyTrip не показывает приблизительные цены вместо реальных предложений. Перелёт проверяется отдельно по выбранным датам, отель — после подключения источника бронирования.</p></div><button class="btn secondary" style="width:100%;margin-top:10px" onclick="renderDestinationDetails('${escapeHTML(c.country)}')">🌍 Подробнее о направлении</button><div class="row" style="margin-top:10px"><button class="btn secondary" onclick="addPlannedDestination('${escapeHTML(c.country)}','${escapeHTML(city)}','recommendation_save')">📌 Сохранить</button><button class="btn" onclick="openFlightSearchAuto('${escapeHTML(city)}')">✈️ Билеты</button></div><button class="btn secondary" style="margin-top:8px" onclick="openHotelSearch('${escapeHTML(city+', '+countryRu(c.country))}')">🏨 Отели</button></div>`;
+   return `<div class="card"><div class="row"><div style="font-size:32px">${c.emoji||'🌍'}</div><div class="grow"><h2 style="margin:0">${escapeHTML(c.country)}</h2><div class="muted">${escapeHTML(cityRu(city))} · ${c.continent||''}</div></div><span class="pill">${r.score}% совпадение</span></div><p><b>Почему рекомендуем</b></p><ul style="padding-left:20px;margin:6px 0 10px">${(r.why.length?r.why:['есть базовое соответствие анкете']).map(x=>`<li>${escapeHTML(x)}</li>`).join('')}</ul>${r.cautions.length?`<p class="muted" style="margin:6px 0"><b>Учти:</b> ${escapeHTML(r.cautions.join('; '))}</p>`:''}<div class="card" style="background:var(--soft);margin-top:10px"><b>Стоимость поездки</b><p class="muted" style="margin:6px 0 0">Пока не рассчитана. EasyTrip не показывает приблизительные цены вместо реальных предложений. Перелёт проверяется отдельно по выбранным датам, отель — после подключения источника бронирования.</p></div><button class="btn secondary" style="width:100%;margin-top:10px" onclick="renderDestinationDetails('${escapeHTML(c.country)}')">🌍 Подробнее о направлении</button><div class="row" style="margin-top:10px"><button class="btn secondary" onclick="toggleRecommendationCompare('${escapeHTML(c.country)}')">${getComparedCountries().some(x=>passportCountryKey(x)===passportCountryKey(c.country))?'✓ В сравнении':'⚖️ Сравнить'}</button><button class="btn secondary" onclick="addPlannedDestination('${escapeHTML(c.country)}','${escapeHTML(city)}','recommendation_save')">📌 Сохранить</button></div><div class="row" style="margin-top:8px"><button class="btn" onclick="openFlightSearchAuto('${escapeHTML(city)}')">✈️ Билеты</button></div><button class="btn secondary" style="margin-top:8px" onclick="openHotelSearch('${escapeHTML(city+', '+countryRu(c.country))}')">🏨 Отели</button></div>`;
   }).join('');
  }
+ const compareCount=getComparedCountries().length;
+ h+=`<div class="card" style="margin:14px 0"><div class="row"><b class="grow">⚖️ Сравнение направлений</b><span class="pill">${compareCount}/3 выбрано</span></div><p class="muted">Отметь до трёх стран кнопкой «Сравнить» на карточках, чтобы сопоставить бюджет, сезон, формат отдыха и другие параметры.</p></div>`;
+ h+=renderRecommendationComparison();
  if(recs.length)h+='<button class="btn goldbtn" onclick="saveRecommendationCollection()" style="margin:8px 0 14px">💾 Сохранить всю подборку в Мои поездки</button>';
  h+='<button class="wizardreset" onclick="resetWizard()">↻ Сбросить подбор и начать заново</button>';
  const wizContent=document.getElementById('wizcontent');wizContent.classList.add('recommendations-view');wizContent.innerHTML=h;document.getElementById('wizbar').style.width='100%';
