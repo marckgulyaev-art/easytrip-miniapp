@@ -1,3 +1,8 @@
-# EasyTrip Mini App v2.8.2
+# EasyTrip — Aviasales navigation fix
 
-See `CHANGELOG_USER_FEEDBACK_V2_8_2.md` for the fixes from the latest user review.
+- Kept the existing in-app flight price search (`GET /api/flights/search`) and result cards unchanged.
+- Removed the automatic `Telegram.WebApp.close()` call after opening an external provider link.
+- Provider links still open through Telegram `openLink`; returning to Telegram should leave EasyTrip available with its current screen/state.
+- Outside Telegram, the link opens in a separate tab where allowed, with same-tab fallback.
+
+No backend, API credentials, profile, recommendations, favorites, trips, or Travel Passport code was changed.
